@@ -1,0 +1,2 @@
+# Versions exactes, avec empreintes : la seule source de vérité est empaquetage/requirements.lock
+-r empaquetage/requirements.lock

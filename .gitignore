@@ -1,0 +1,14 @@
+# Environnements et fichiers générés
+.venv/
+__pycache__/
+*.pyc
+empaquetage/cache/
+empaquetage/dist/
+
+# Données personnelles de la brodeuse
+ensayos/retours.json
+
+# Documents de tiers (droits d'auteur / marques) : gardés en local seulement
+documentation/NV870SE/*.pdf
+documentation/NV870SE/texte/
+ensayos/CHANEL*

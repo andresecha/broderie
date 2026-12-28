@@ -1,0 +1,13 @@
+# Dépendances directes de L'atelier de Soizig (versions exactes, vérifiées le 28/12/2026).
+# Mac minimum : macOS 12 Monterey (imposé par opencv 4.10 sur Intel et scipy 1.18 sur Apple Silicon).
+# Le fichier requirements.lock (généré) fige aussi toutes les dépendances indirectes, avec leurs empreintes.
+pyembroidery==1.5.1
+numpy==2.5.5
+opencv-python-headless==4.10.0.84   # dernière version qui tourne encore sur macOS 12 (Intel) et 11 (Apple)
+shapely==2.2.0
+pillow==13.0.0
+svgelements==1.9.6
+scikit-image==0.26.0
+flask==3.1.3
+Hershey-Fonts==2.1.0
+fonttools==4.69.1

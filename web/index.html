@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'atelier de Soizig</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --fond: #f7f2ea; --carte: #fffdf9; --encre: #2f2a26; --doux: #7a6f66;
+    --accent: #b5485d; --accent-fonce: #8f3446; --ligne: #e6dccf; --vert: #4f7a5a; --rose: #fbf1f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--fond);
+         color: var(--encre); font-size: 17px; }
+  header { padding: 22px 32px 10px; display: flex; align-items: center; gap: 14px; }
+  header h1 { font-family: Georgia, "Times New Roman", serif; font-weight: normal;
+              font-size: 34px; margin: 0; color: var(--accent-fonce); }
+  header p { margin: 2px 0 0; color: var(--doux); }
+  main { display: grid; grid-template-columns: 420px 1fr; gap: 22px; padding: 12px 32px 32px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .droite { position: sticky; top: 12px; }
+  .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 14px;
+           padding: 18px 20px; margin-bottom: 18px; }
+  h2 { font-size: 19px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+  .num { background: var(--accent); color: white; border-radius: 50%; width: 28px; height: 28px; flex: none;
+         display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .facultatif { font-weight: normal; color: var(--doux); font-size: 15px; }
+
+  /* ---- bulles d'aide ---- */
+  .info { position: relative; display: inline-flex; align-items: center; justify-content: center;
+          width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #c9b8a6; background: white;
+          color: var(--doux); font-size: 13px; font-weight: 700; cursor: help; margin-left: 6px;
+          vertical-align: middle; flex: none; padding: 0; font-family: Georgia, serif; }
+  .info:hover, .info:focus { border-color: var(--accent); color: var(--accent); outline: none; }
+  .info::after { content: attr(data-aide); position: absolute; left: 50%; bottom: calc(100% + 10px);
+          transform: translateX(-50%); width: 290px; background: #2f2a26; color: #fff; font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+          font-weight: normal; text-align: left; padding: 11px 13px; border-radius: 10px; white-space: pre-line;
+          box-shadow: 0 6px 20px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50; }
+  .info::before { content: ""; position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%);
+          border: 7px solid transparent; border-top-color: #2f2a26; opacity: 0; transition: opacity .12s; z-index: 50; }
+  .info:hover::after, .info:focus::after, .info:hover::before, .info:focus::before { opacity: 1; }
+  .info.bas::after { bottom: auto; top: calc(100% + 10px); }
+  .info.bas::before { bottom: auto; top: calc(100% + 3px); border-top-color: transparent; border-bottom-color: #2f2a26; }
+
+  /* ---- image ---- */
+  #depot { border: 2px dashed #cdbfae; border-radius: 12px; padding: 22px 14px; text-align: center;
+           cursor: pointer; color: var(--doux); transition: .15s; }
+  #depot:hover, #depot.survol { border-color: var(--accent); background: var(--rose); color: var(--encre); }
+  #depot strong { display: block; color: var(--encre); font-size: 18px; margin-bottom: 4px; }
+  #miniature { max-width: 100%; max-height: 130px; margin-top: 10px; border-radius: 8px; display: none; margin-inline: auto; }
+  .lien { background: none; border: none; color: var(--accent-fonce); text-decoration: underline; cursor: pointer;
+          font-size: 15px; padding: 6px 0 0; }
+
+  /* ---- réglages ---- */
+  .reglage { margin-bottom: 18px; }
+  .titre { display: flex; align-items: center; font-weight: 600; margin-bottom: 8px; }
+  .titre .valeur { margin-left: auto; color: var(--accent-fonce); font-weight: 700; }
+  .aide { color: var(--doux); font-size: 14px; margin-top: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .case { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+  .case input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .choix { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+  .choix.grille { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .choix button { padding: 9px 6px; border: 1.5px solid var(--ligne); background: white; border-radius: 11px;
+                  font-size: 15px; cursor: pointer; color: var(--encre); display: flex; flex-direction: column;
+                  align-items: center; gap: 5px; line-height: 1.15; }
+  .choix button:hover { border-color: #d8b3bb; }
+  .choix button.actif { border-color: var(--accent); background: var(--rose); color: var(--accent-fonce); font-weight: 600;
+                        box-shadow: inset 0 0 0 1px var(--accent); }
+  .choix button small { color: var(--doux); font-size: 12.5px; font-weight: normal; }
+  .choix svg { display: block; }
+  .ligne-bouton { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+  .bouton2 { padding: 7px 12px; border: 1.5px solid var(--accent); color: var(--accent-fonce); background: white;
+             border-radius: 9px; cursor: pointer; font-size: 15px; }
+  .bouton2:hover { background: var(--rose); }
+  .sous { margin: 10px 0 0 32px; }
+  details summary { cursor: pointer; color: var(--doux); font-weight: 600; margin-bottom: 12px; }
+  textarea { width: 100%; min-height: 70px; font-size: 18px; padding: 10px 12px; border-radius: 10px;
+             border: 1.5px solid var(--ligne); font-family: inherit; resize: vertical; }
+  textarea:focus { border-color: var(--accent); outline: none; }
+  .police svg { width: 100%; height: 30px; }
+  .police path { fill: none; stroke: var(--encre); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; }
+  .police.actif path { stroke: var(--accent-fonce); }
+
+  /* ---- fils ---- */
+  .pastille { width: 40px; height: 34px; border-radius: 8px; border: 2px solid white; box-shadow: 0 0 0 1px #cbbcad;
+              cursor: pointer; flex: none; padding: 0; }
+  .pastille:hover { box-shadow: 0 0 0 2px var(--accent); }
+  .fil { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--ligne); }
+  .fil:last-child { border-bottom: none; }
+  .fil .nom { flex: 1; line-height: 1.25; }
+  .fil .nom small { color: var(--doux); display: flex; align-items: center; gap: 5px; }
+  .fil .nom small i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid #0002; }
+  .fil.eteint .nom, .fil.eteint .pastille { opacity: .4; }
+  .choix-fil { display: flex; align-items: center; gap: 10px; }
+
+  /* ---- palette ---- */
+  #palette-fond { position: fixed; inset: 0; background: rgba(47,42,38,.45); display: none; align-items: center;
+                  justify-content: center; z-index: 100; }
+  #palette { background: var(--carte); border-radius: 16px; padding: 20px 22px; width: min(640px, 94vw);
+             max-height: 90vh; overflow: auto; }
+  #palette h3 { margin: 0 0 4px; font-size: 20px; }
+  #palette .grille-fils { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 14px; }
+  #palette .grille-fils button { border: 1.5px solid var(--ligne); background: white; border-radius: 10px; padding: 6px 4px;
+             cursor: pointer; font-size: 12px; color: var(--encre); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #palette .grille-fils button:hover, #palette .grille-fils button.actif { border-color: var(--accent); background: var(--rose); }
+  #palette .grille-fils span.c { width: 100%; height: 30px; border-radius: 6px; border: 1px solid #0001; }
+  #palette .survol-nom { min-height: 24px; margin-top: 10px; font-weight: 600; color: var(--accent-fonce); }
+
+  /* ---- aperçu ---- */
+  .onglets { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; }
+  .onglets button { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--ligne);
+                    background: white; cursor: pointer; font-size: 15px; color: var(--encre); }
+  .onglets button.actif { background: var(--encre); color: white; border-color: var(--encre); }
+  #zone { position: relative; background: #efe8de; border-radius: 12px; min-height: 420px;
+          display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #zone img { max-width: 100%; max-height: 68vh; display: none; }
+  #vide { color: var(--doux); text-align: center; padding: 40px; line-height: 1.6; }
+  #chargement { position: absolute; inset: 0; background: rgba(247,242,234,.7); display: none;
+                align-items: center; justify-content: center; font-size: 18px; gap: 12px; }
+  .rond { width: 26px; height: 26px; border: 3px solid var(--ligne); border-top-color: var(--accent);
+          border-radius: 50%; animation: tourne 0.8s linear infinite; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0 10px; }
+  .stat { background: white; border: 1px solid var(--ligne); border-radius: 10px; padding: 10px 12px; }
+  .stat span { display: flex; align-items: center; color: var(--doux); font-size: 14px; }
+  .stat b { font-size: 19px; }
+  .machine { background: #f4ece2; border-radius: 10px; padding: 9px 12px; margin: -4px 0 14px; font-size: 15px; line-height: 1.4; }
+  select { font-size: 16px; padding: 4px 8px; border-radius: 8px; border: 1.5px solid var(--ligne); }
+  .badge { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; background: #e8f1ea; color: #2f5a3a; }
+  .badge.option { background: #efe8de; color: var(--doux); }
+  #sequence .etape { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--ligne); font-size: 15px; }
+  #sequence .etape:last-child { border-bottom: none; }
+  #sequence .n { width: 24px; height: 24px; border-radius: 50%; background: var(--encre); color: #fff; display: inline-flex;
+                 align-items: center; justify-content: center; font-size: 13px; flex: none; }
+  #sequence .c { width: 30px; height: 22px; border-radius: 5px; border: 1px solid #0002; flex: none; }
+  #sequence small { color: var(--doux); }
+  .boutons { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+  #fiche { padding: 14px; font-size: 16px; border-radius: 12px; border: 1.5px solid var(--vert); background: white; color: var(--vert); cursor: pointer; }
+  #fiche:disabled { border-color: #bdb3a8; color: #bdb3a8; cursor: not-allowed; }
+  #cadre-etat { border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; display: none; }
+  #cadre-etat.ok { background: #e8f1ea; color: #2f5a3a; }
+  #cadre-etat.non { background: #fdeee6; color: #8a3b12; }
+  #telecharger { display: block; width: 100%; padding: 16px; font-size: 19px; border: none;
+                 border-radius: 12px; background: var(--vert); color: white; cursor: pointer; }
+  #telecharger:disabled { background: #bdb3a8; cursor: not-allowed; }
+  #erreur { display: none; background: #fbe9e7; color: #8a2c1f; border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  .astuce { color: var(--doux); font-size: 15px; margin-top: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="22" fill="#f1dfe2"/>
+    <path d="M12 36 L34 14" stroke="#8f3446" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="35.5" cy="12.5" rx="2.6" ry="1.4" transform="rotate(-45 35.5 12.5)" fill="none" stroke="#8f3446" stroke-width="1.6"/>
+    <path d="M34 14 C 40 22, 22 26, 30 34 S 18 40, 14 32" fill="none" stroke="#b5485d" stroke-width="1.6" stroke-dasharray="3 2"/>
+  </svg>
+  <div>
+    <h1>L'atelier de Soizig</h1>
+    <p>Transformer une image ou un texte en broderie pour la machine Brother <small style="opacity:.6" id="version"></small></p>
+  </div>
+  <button class="bouton2" id="fermer-atelier" style="margin-left:auto" title="Arrête le programme de l'atelier. Pour le rouvrir : double-clic sur son icône.">Fermer l'atelier</button>
+</header>
+
+<main>
+<section>
+  <!-- 1. Machine et tissu -->
+  <div class="carte">
+    <h2><span class="num">1</span> La machine et le tissu</h2>
+    <div class="machine">🧵 <b>Brother Innov-is NV870 SE</b> · une aiguille : la machine s'arrête à chaque couleur pour changer de fil
+      <button class="info bas" data-aide="L'atelier est réglé pour cette machine (manuel Brother 888-G80/G82) :&#10;• motif de 26 × 16 cm au maximum&#10;• fichiers .PES sur clé USB&#10;• une seule aiguille : chaque couleur = un arrêt pour changer le fil à la main&#10;• 850 points par minute au maximum.&#10;L'atelier limite donc le nombre de couleurs et de sauts de fil."></button></div>
+    <div class="reglage">
+      <div class="titre">Cadre de broderie
+        <button class="info bas" data-aide="Le cadre que vous fixez sur la machine. Toute la broderie doit tenir dedans.&#10;Avec la NV870 SE est fourni le très grand cadre 16 × 26 cm ; les autres sont vendus en option.&#10;Dessinés comme sur la machine : la largeur de gauche à droite, la longueur d'avant en arrière.&#10;Prenez le plus petit cadre qui contient le motif : le tissu est mieux tendu."></button>
+      </div>
+      <div class="choix grille" id="cadre"></div>
+    </div>
+    <div class="reglage">
+      <label class="case"><input type="checkbox" id="coupe_sauts" checked> Ma machine coupe les points sautés
+        <button class="info bas" data-aide="Touche « COUPE DE POINT SAUTÉ » (ciseaux avec un saut) dans les réglages de broderie. Si elle existe, la machine coupe toute seule les fils qui sautent d'une forme à l'autre dans la même couleur.&#10;Elle ne coupe PAS les sauts plus courts que la longueur réglée : réglez-la au minimum (5 mm). L'atelier coud déjà tout droit les sauts de moins de 3 mm.&#10;Ne fonctionne pas avec le petit cadre 6 × 2 cm.&#10;Si votre machine n'a pas cette touche, décochez : l'atelier vous dira combien de fils couper aux ciseaux."></button></label>
+      <div class="sous" id="bloc-seuil">Longueur réglée sur la machine :
+        <select id="seuil_coupe"></select></div>
+    </div>
+    <div class="reglage" style="margin-bottom:4px">
+      <div class="titre">Tissu
+        <button class="info bas" data-aide="Choisissez le tissu à broder : l'atelier règle tout seul la densité des points et la compensation (le tissu qui se resserre sous le fil).&#10;Vous pourrez ensuite affiner « Remplissage » plus bas."></button>
+      </div>
+      <div class="choix grille" id="tissu">
+        <button data-v="coton">🧵<span>Coton, lin</span><small>tissu courant</small></button>
+        <button data-v="jean">👖<span>Jean, toile</span><small>épais, solide</small></button>
+        <button data-v="jersey">👕<span>Jersey</span><small>t-shirt, extensible</small></button>
+        <button data-v="eponge">🛁<span>Éponge, polaire</span><small>poils, moelleux</small></button>
+        <button data-v="fin">🎀<span>Tissu fin</span><small>voile, soie</small></button>
+      </div>
+      <div class="aide" id="conseil-tissu"></div>
+    </div>
+    <div class="reglage">
+      <div class="titre">Ordre de broderie
+        <button class="info" data-aide="Dans quel ordre la machine brode les formes d'une même couleur (les couleurs, elles, restent dans l'ordre de la liste des fils).&#10;• De haut en bas : rangée par rangée, de gauche à droite, comme on lit. Le texte sort lettre après lettre.&#10;• De gauche à droite : colonne par colonne.&#10;• Du centre vers l'extérieur : le tissu se déforme moins, conseillé pour les grands motifs.&#10;• Au plus court : la machine va toujours à la forme la plus proche (moins de fils à couper, mais l'ordre paraît désordonné).&#10;Le texte, lui, est toujours brodé lettre après lettre, dans l'ordre de lecture."></button></div>
+      <div class="choix grille" id="sens">
+        <button data-v="lecture"><svg width="40" height="30" viewBox="0 0 40 30"><path d="M6 7H32M6 15H32M6 23H32" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 4l4 3-4 3M28 12l4 3-4 3M28 20l4 3-4 3" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>De haut en bas</button>
+        <button data-v="gauche"><svg width="40" height="30" viewBox="0 0 40 30"><path d="M8 4V26M20 4V26M32 4V26" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 22l3 4 3-4M17 22l3 4 3-4M29 22l3 4 3-4" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>De gauche à droite</button>
+        <button data-v="centre"><svg width="40" height="30" viewBox="0 0 40 30"><circle cx="20" cy="15" r="2.5" fill="#b5485d"/><path d="M20 15m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0M20 15m-12 0a12 12 0 1 0 24 0a12 12 0 1 0-24 0" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2"/></svg>Du centre</button>
+        <button data-v="auto"><svg width="40" height="30" viewBox="0 0 40 30"><path d="M5 24 C10 6 16 26 21 12 S30 4 35 20" stroke="#b5485d" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="24" r="2" fill="#b5485d"/><circle cx="35" cy="20" r="2" fill="#b5485d"/></svg>Au plus court</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Image -->
+  <div class="carte">
+    <h2><span class="num">2</span> L'image <span class="facultatif">(facultatif si vous brodez seulement du texte)</span></h2>
+    <div id="depot">
+      <strong>Cliquez ici pour choisir une image</strong>
+      ou glissez-la dans ce cadre<br><small>PNG, JPG ou SVG — un dessin ou un logo aux couleurs franches marche le mieux</small>
+      <img id="miniature" alt="">
+    </div>
+    <input type="file" id="fichier" accept=".png,.jpg,.jpeg,.svg,.webp,.bmp,.gif" hidden>
+    <button class="lien" id="retirer" hidden>Retirer l'image</button>
+
+    <div id="reglages-image" hidden style="margin-top:18px">
+      <div class="reglage">
+        <div class="titre">Largeur de l'image brodée
+          <button class="info" data-aide="La largeur réelle du motif sur le tissu. La hauteur suit automatiquement pour garder les proportions."></button>
+          <span class="valeur" id="v-largeur"></span></div>
+        <input type="range" id="largeur" min="0.5" max="26" step="0.5" value="8">
+        <div class="ligne-bouton">
+          <button class="bouton2" id="ajuster">Ajuster au cadre</button>
+          <button class="info" data-aide="Donne au motif la plus grande taille qui tient dans le cadre choisi, en gardant 5 mm de marge tout autour."></button>
+          <span class="aide" id="aide-hauteur"></span>
+        </div>
+      </div>
+
+      <div class="reglage" id="bloc-couleurs">
+        <div class="titre">Nombre de couleurs
+          <button class="info" data-aide="Combien de couleurs l'atelier garde dans l'image, en comptant le fond. Chaque couleur sera un fil.&#10;• Une couleur manque ? Augmentez.&#10;• Des petites taches en trop ? Diminuez."></button>
+          <span class="valeur" id="v-couleurs"></span></div>
+        <input type="range" id="couleurs" min="2" max="10" step="1" value="4">
+      </div>
+
+      <div class="reglage" id="bloc-fond">
+        <label class="case"><input type="checkbox" id="retirer_fond" checked> Ne pas broder le fond
+          <button class="info" data-aide="La couleur qui entoure le motif (souvent le blanc du papier) n'est pas brodée : on verra le tissu à la place.&#10;Pour un fichier SVG : toutes les formes blanches sont laissées au tissu.&#10;Décochez pour broder aussi le fond."></button></label>
+      </div>
+
+      <div class="reglage">
+        <div class="titre">Style des formes
+          <button class="info" data-aide="Remplies : les surfaces sont entièrement couvertes de points, comme un écusson.&#10;Contour seul : on ne brode que le tour des formes, d'un seul fil, comme un dessin au feutre. Rapide, léger, idéal sur du linge."></button></div>
+        <div class="choix" id="style_formes">
+          <button data-v="rempli"><svg width="54" height="34" viewBox="0 0 54 34"><path d="M8 28 L27 5 L46 28 Z" fill="#b5485d"/><path d="M8 28 L27 5 M14 28 L30 9 M20 28 L33 12 M26 28 L37 17 M32 28 L40 21 M38 28 L43 24" stroke="#fff6" stroke-width="1"/></svg>Remplies</button>
+          <button data-v="contour"><svg width="54" height="34" viewBox="0 0 54 34"><path d="M8 28 L27 5 L46 28 Z" fill="none" stroke="#b5485d" stroke-width="2.2" stroke-linejoin="round"/></svg>Contour seul</button>
+        </div>
+      </div>
+
+      <div class="reglage">
+        <div class="titre">Style des traits
+          <button class="info" data-aide="Comment broder les traits fins du dessin (et les contours) :&#10;• Satin : zigzag serré, brillant et en relief.&#10;• Point triple : un seul fil repassé trois fois, trait bien visible (« redwork »).&#10;• Point droit : un seul passage, trait fin et discret.&#10;Un trait trop fin pour le satin passe automatiquement en point triple."></button></div>
+        <div class="choix" id="style_traits">
+          <button data-v="satin"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 6 L7 16 L10 6 L13 16 L16 6 L19 16 L22 6 L25 16 L28 6 L31 16 L34 6 L37 16 L40 6 L43 16 L46 6 L49 16" fill="none" stroke="#b5485d" stroke-width="1.6"/></svg>Satin</button>
+          <button data-v="triple"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 11 H50" stroke="#b5485d" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 2.5"/></svg>Point triple</button>
+          <button data-v="droit"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 11 H50" stroke="#b5485d" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="6 3"/></svg>Point droit</button>
+        </div>
+      </div>
+
+      <div class="reglage" id="bloc-bicolore">
+        <label class="case"><input type="checkbox" id="bicolore"> Traits fins dans un second fil
+          <button class="info" data-aide="Pour un motif d'une seule couleur (comme le renard) : les formes pleines gardent leur fil, et tous les traits fins (yeux, moustaches, contours) sont brodés à la fin avec un second fil.&#10;Résultat : une broderie en deux couleurs, avec un seul changement de fil."></button></label>
+        <div class="sous choix-fil" id="bloc-fil-traits" hidden>
+          <button class="pastille" id="pastille-traits" title="Choisir le fil"></button><span id="nom-fil-traits"></span></div>
+      </div>
+      <div class="reglage" id="bloc-remplissage">
+        <div class="titre">Remplissage
+          <button class="info" data-aide="Écart entre les rangs de points dans les surfaces remplies.&#10;• Léger : plus souple, pour tissus fins.&#10;• Dense : couvre mieux, pour tissus épais ou à poils.&#10;Trop dense sur un tissu fin le fait gondoler."></button></div>
+        <div class="choix" id="densite">
+          <button data-v="legere"><svg width="40" height="20" viewBox="0 0 40 20"><path d="M2 4H38M2 10H38M2 16H38" stroke="#b5485d" stroke-width="1.4"/></svg>Léger</button>
+          <button data-v="normale"><svg width="40" height="20" viewBox="0 0 40 20"><path d="M2 3H38M2 7H38M2 11H38M2 15H38M2 19H38" stroke="#b5485d" stroke-width="1.4"/></svg>Normal</button>
+          <button data-v="dense"><svg width="40" height="20" viewBox="0 0 40 20"><path d="M2 2H38M2 5H38M2 8H38M2 11H38M2 14H38M2 17H38" stroke="#b5485d" stroke-width="1.5"/></svg>Dense</button>
+        </div>
+      </div>
+
+      <div class="reglage" id="bloc-bordure">
+        <label class="case"><input type="checkbox" id="bordure"> Bordure au point satin
+          <button class="info" data-aide="Ajoute un liseré en point satin autour de chaque forme remplie : les bords sont plus nets, comme sur un écusson."></button></label>
+        <div class="sous" id="sous-bordure" hidden>
+          <div class="titre">Épaisseur <button class="info" data-aide="Largeur du liseré. Entre 1 et 2 mm pour la plupart des motifs ; plus large pour un effet « badge »."></button>
+            <span class="valeur" id="v-bordure_mm"></span></div>
+          <input type="range" id="bordure_mm" min="0.8" max="4" step="0.1" value="1.5">
+          <label class="case" style="margin-top:8px"><input type="checkbox" id="bordure_meme" checked> Même fil que la forme
+            <button class="info" data-aide="Coché : chaque bordure prend le fil de sa forme.&#10;Décoché : toutes les bordures avec un même fil (souvent noir), brodées à la fin, par-dessus."></button></label>
+          <div class="choix-fil" id="bloc-fil-bordure" hidden style="margin-top:10px">
+            <button class="pastille" id="pastille-bordure" title="Choisir le fil"></button><span id="nom-fil-bordure"></span>
+          </div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Réglages avancés</summary>
+        <div class="reglage">
+          <div class="titre">Sens du remplissage <button class="info" data-aide="Direction des rangs de points. Changer l'angle change la façon dont la lumière accroche le fil. Les couleurs voisines alternent automatiquement."></button>
+            <span class="valeur" id="v-angle"></span></div>
+          <input type="range" id="angle" min="0" max="175" step="5" value="45">
+        </div>
+        <div class="reglage">
+          <div class="titre">Longueur des points <button class="info" data-aide="Longueur de chaque point du remplissage. Plus court = plus solide ; plus long = plus brillant, mais peut s'accrocher."></button>
+            <span class="valeur" id="v-longueur_point"></span></div>
+          <input type="range" id="longueur_point" min="2" max="5" step="0.5" value="3">
+        </div>
+        <div class="reglage">
+          <div class="titre">Ignorer les petites taches <button class="info" data-aide="Les morceaux plus petits que cette surface sont supprimés : trop petits pour être brodés proprement. Diminuez si un petit détail utile disparaît."></button>
+            <span class="valeur" id="v-detail_min"></span></div>
+          <input type="range" id="detail_min" min="0.5" max="20" step="0.5" value="3">
+        </div>
+        <div class="reglage">
+          <div class="titre">Épaisseur maximale d'un trait <button class="info" data-aide="Une forme plus fine que cette valeur est traitée comme un trait (brodée selon « Style des traits ») plutôt que remplie."></button>
+            <span class="valeur" id="v-ligne_max"></span></div>
+          <input type="range" id="ligne_max" min="1" max="7" step="0.5" value="4">
+        </div>
+        <div class="reglage">
+          <div class="titre">Compensation de tirage <button class="info" data-aide="Le fil tire sur le tissu et rétrécit un peu les formes. On les élargit d'autant pour compenser. Plus élevé pour le jersey ou l'éponge."></button>
+            <span class="valeur" id="v-compensation"></span></div>
+          <input type="range" id="compensation" min="0" max="0.5" step="0.05" value="0.15">
+        </div>
+        <div class="reglage">
+          <label class="case"><input type="checkbox" id="renfort" checked> Sous-couche de renfort
+            <button class="info" data-aide="Quelques points de base posés sous le remplissage : ils stabilisent le tissu et donnent du relief. À garder presque toujours."></button></label>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- 3. Texte -->
+  <div class="carte">
+    <h2><span class="num">3</span> Le texte <span class="facultatif">(facultatif)</span></h2>
+    <div class="reglage">
+      <div class="titre">Votre texte <button class="info" data-aide="Écrivez ici un prénom, une date, un mot doux… Passez à la ligne pour écrire sur plusieurs lignes. Les accents (é, è, à, ç, ë…) sont pris en charge."></button></div>
+      <textarea id="texte" placeholder="Par exemple : Joyeux Noël"></textarea>
+    </div>
+    <div id="reglages-texte" hidden>
+      <div class="reglage">
+        <div class="titre">Sorte de lettres <button class="info" data-aide="• Au fil : chaque lettre est un trait, comme écrit au stylo. Idéal pour les petits textes et les prénoms.&#10;• Lettres pleines : on prend une police de l'ordinateur (Arial, Georgia…) et on transforme chaque lettre en dessin (contours). L'atelier la brode ensuite comme une image : satin dans les jambages, remplissage dans les parties larges. Idéal pour les gros titres (à partir de 15 mm)."></button></div>
+        <div class="choix" id="mode_texte">
+          <button data-v="trait"><svg width="44" height="24" viewBox="0 0 44 24"><path d="M5 19 C9 3 14 3 15 19 M20 19 C22 9 28 9 29 19 M33 4 V19" fill="none" stroke="#b5485d" stroke-width="1.8" stroke-linecap="round"/></svg>Au fil</button>
+          <button data-v="plein"><svg width="44" height="24" viewBox="0 0 44 24"><text x="22" y="20" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="21" fill="#b5485d">Aa</text></svg>Lettres pleines</button>
+        </div>
+      </div>
+      <div class="reglage" id="bloc-police-ttf" hidden>
+        <div class="titre">Police de l'ordinateur <button class="info" data-aide="Toutes les polices installées sur cet ordinateur qui ont les accents français. Tapez un nom pour chercher.&#10;Pour ajouter une police, copiez son fichier .ttf ou .otf dans le dossier « polices » de l'atelier, puis relancez l'atelier.&#10;Évitez les polices très fines ou très décorées : les détails de moins de 1 mm ne se brodent pas."></button></div>
+        <input type="search" id="cherche-police" placeholder="Chercher une police…" style="width:100%;padding:8px;border:1px solid #d9c7b5;border-radius:8px;margin-bottom:8px">
+        <select id="police_ttf" size="6" style="width:100%;border:1px solid #d9c7b5;border-radius:8px;padding:4px"></select>
+        <div style="background:#fff;border:1px solid #eadfd3;border-radius:8px;margin-top:8px;padding:8px;text-align:center"><img id="apercu-ttf" alt="" style="height:34px;max-width:100%"></div>
+        <button class="bouton2" id="texte-svg" style="margin-top:8px" disabled>Télécharger le texte en SVG (dessin)</button>
+        <button class="info" data-aide="Le texte transformé en contours : ce n'est plus du texte mais un dessin. Vous pouvez le garder, le retoucher dans Inkscape, puis le redonner à l'atelier comme image."></button>
+      </div>
+      <div class="reglage" id="bloc-police-fil">
+        <div class="titre">Police <button class="info" data-aide="Ces polices sont « à un trait » : chaque lettre est tracée comme au stylo. C'est ce qu'il faut pour broder d'un seul fil.&#10;Les polices « épaisses » repassent deux fois le trait."></button></div>
+        <div class="choix grille" id="police"></div>
+      </div>
+      <div class="reglage">
+        <div class="titre">Hauteur des lettres <button class="info" data-aide="Hauteur d'une majuscule. En dessous de 6 mm, choisissez le point droit ou triple : le satin devient illisible."></button>
+          <span class="valeur" id="v-hauteur_texte"></span></div>
+        <input type="range" id="hauteur_texte" min="4" max="60" step="1" value="10">
+      </div>
+      <div class="reglage">
+        <div class="titre">Point des lettres <button class="info" data-aide="• Point droit : écriture fine, d'un seul passage.&#10;• Point triple : écriture bien marquée, d'un seul fil repassé.&#10;• Satin : lettres brillantes en relief (à partir de 8 mm de haut environ).&#10;En lettres pleines : le satin remplit les lettres ; le point droit ou triple ne brode que leur contour."></button></div>
+        <div class="choix" id="style_texte">
+          <button data-v="droit"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 11 H50" stroke="#b5485d" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="6 3"/></svg>Point droit</button>
+          <button data-v="triple"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 11 H50" stroke="#b5485d" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 2.5"/></svg>Point triple</button>
+          <button data-v="satin"><svg width="54" height="22" viewBox="0 0 54 22"><path d="M4 6 L7 16 L10 6 L13 16 L16 6 L19 16 L22 6 L25 16 L28 6 L31 16 L34 6 L37 16 L40 6 L43 16 L46 6 L49 16" fill="none" stroke="#b5485d" stroke-width="1.6"/></svg>Satin</button>
+        </div>
+      </div>
+      <div class="reglage" id="bloc-epaisseur-texte" hidden>
+        <div class="titre">Épaisseur des lettres <button class="info" data-aide="Largeur de la colonne satin. Environ un huitième de la hauteur des lettres donne un bon équilibre."></button>
+          <span class="valeur" id="v-epaisseur_texte"></span></div>
+        <input type="range" id="epaisseur_texte" min="0.8" max="4" step="0.1" value="1.5">
+      </div>
+      <div class="reglage">
+        <div class="titre">Fil du texte <button class="info" data-aide="Le fil Brother utilisé pour le texte. Cliquez sur la pastille pour en choisir un autre."></button></div>
+        <div class="choix-fil"><button class="pastille" id="pastille-texte" title="Choisir le fil"></button><span id="nom-fil-texte"></span></div>
+      </div>
+      <div class="reglage" id="bloc-position">
+        <div class="titre">Place du texte <button class="info" data-aide="Où placer le texte par rapport à l'image. Il est toujours centré sous ou au-dessus du motif."></button></div>
+        <div class="choix" id="position_texte">
+          <button data-v="dessus"><svg width="34" height="30" viewBox="0 0 34 30"><path d="M8 4H26" stroke="#b5485d" stroke-width="3"/><circle cx="17" cy="19" r="8" fill="#d9c7b5"/></svg>Au-dessus</button>
+          <button data-v="dessous"><svg width="34" height="30" viewBox="0 0 34 30"><circle cx="17" cy="11" r="8" fill="#d9c7b5"/><path d="M8 26H26" stroke="#b5485d" stroke-width="3"/></svg>En dessous</button>
+        </div>
+      </div>
+      <div class="reglage" id="bloc-alignement" hidden>
+        <div class="titre">Alignement des lignes <button class="info" data-aide="Comment les lignes du texte s'alignent entre elles quand il y en a plusieurs."></button></div>
+        <div class="choix" id="alignement">
+          <button data-v="gauche"><svg width="30" height="22" viewBox="0 0 30 22"><path d="M3 4H27M3 11H19M3 18H23" stroke="#b5485d" stroke-width="2.4"/></svg>Gauche</button>
+          <button data-v="centre"><svg width="30" height="22" viewBox="0 0 30 22"><path d="M3 4H27M7 11H23M5 18H25" stroke="#b5485d" stroke-width="2.4"/></svg>Centré</button>
+          <button data-v="droite"><svg width="30" height="22" viewBox="0 0 30 22"><path d="M3 4H27M11 11H27M7 18H27" stroke="#b5485d" stroke-width="2.4"/></svg>Droite</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Fils -->
+  <div class="carte" id="carte-fils" hidden>
+    <h2><span class="num">4</span> Les fils de l'image
+      <button class="info" data-aide="Chaque couleur de l'image devient une couleur de la palette Brother : c'est celle que la machine affichera à chaque arrêt.&#10;Cliquez sur une pastille pour choisir un autre fil. Décochez « broder » pour sauter une couleur.&#10;Pour un SVG, toutes ses couleurs sont listées ; le blanc du fond est décoché d'office (le tissu le remplace) : cochez-le si vous voulez vraiment le broder."></button></h2>
+    <div class="aide" style="margin:-6px 0 8px">Dans l'ordre où la machine les brodera.</div>
+    <div id="fils"></div>
+  </div>
+
+  <!-- 5. Essais -->
+  <div class="carte" id="carte-essais">
+    <h2><span class="num">5</span> Essais sur tissu
+      <button class="info" data-aide="Pour régler l'atelier sur votre vrai tissu :&#10;1. Préparez la planche d'essais et brodez-la (très grand cadre, sur une chute du tissu choisi en haut, avec stabilisateur).&#10;2. Regardez chaque série (A à F) et choisissez la case la plus réussie.&#10;3. Enregistrez : l'atelier retiendra ces réglages pour ce tissu."></button></h2>
+    <button class="bouton2" id="preparer-essais">Préparer la planche d'essais</button>
+    <span class="aide">Faite pour le cadre choisi en haut : 16 × 26 cm, ou version 10 × 10 cm pour les autres cadres · un fil principal + un fil de repère</span>
+    <div id="bloc-retour" hidden style="margin-top:14px">
+      <div class="aide" style="margin-bottom:8px">Après la broderie : pour le tissu « <b id="retour-tissu"></b> », quelle case est la plus réussie ?</div>
+      <div id="series"></div>
+      <textarea id="retour-notes" placeholder="Remarques (fil cassé, tissu froncé, lettres illisibles…)" style="margin-top:8px"></textarea>
+      <button class="bouton2" id="enregistrer-retour" style="margin-top:8px">Enregistrer pour ce tissu</button>
+    </div>
+    <div class="aide" id="carnet" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<section class="droite">
+  <div class="carte">
+    <div class="onglets">
+      <button data-vue="apercu" class="actif">Aperçu de la broderie</button>
+      <button data-vue="formes">Formes détectées</button>
+      <button class="info bas" data-aide="Aperçu : simulation des points dans le cadre choisi (rectangle arrondi).&#10;Formes détectées : les zones de couleur que l'atelier a trouvées dans l'image, avant de les transformer en points."></button>
+    </div>
+    <div id="zone">
+      <div id="vide">Choisissez une image ou écrivez un texte<br>pour voir l'aperçu ici.</div>
+      <img id="img-apercu" alt="Aperçu de la broderie">
+      <img id="img-formes" alt="Formes détectées">
+      <div id="chargement"><div class="rond"></div> Calcul en cours…</div>
+    </div>
+    <div id="erreur"></div>
+
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><span>Taille</span><b id="s-taille"></b></div>
+      <div class="stat"><span>Points <button class="info" data-aide="Nombre total de points. Plus il y en a, plus la broderie est longue et rigide."></button></span><b id="s-points"></b></div>
+      <div class="stat"><span>Changements de fil <button class="info" data-aide="Combien de fois la machine s'arrêtera pour vous demander de changer de fil."></button></span><b id="s-fils"></b></div>
+      <div class="stat"><span>Fils à couper <button class="info" data-aide="Sauts de fil d'une forme à l'autre que la machine ne coupera pas (plus courts que la longueur réglée, ou machine sans coupe des points sautés). Coupez-les aux ciseaux à la fin de chaque couleur."></button></span><b id="s-couper"></b></div>
+      <div class="stat"><span>Durée <button class="info" data-aide="Estimation : environ 650 points par minute, plus 1 min 30 pour chaque changement de fil à la main."></button></span><b id="s-duree"></b></div>
+    </div>
+    <div id="cadre-etat"></div>
+
+    <div id="bloc-sequence" hidden style="margin-bottom:14px">
+      <div class="titre">Ordre des fils sur la machine
+        <button class="info" data-aide="La machine brodera les couleurs dans cet ordre et s'arrêtera entre chacune pour que vous changiez le fil.&#10;Le nom anglais est celui de la palette Brother enregistrée dans le fichier ; sur la machine, l'affichage des fils peut montrer le nom ou le numéro (touche de réglage, manuel B-37)."></button></div>
+      <div id="sequence"></div>
+    </div>
+
+    <div class="boutons">
+      <button id="telecharger" disabled>Télécharger le fichier .PES</button>
+      <button id="fiche" disabled>🖨 Fiche à imprimer</button>
+    </div>
+    <div class="aide" id="nom-fichier" style="margin-top:6px"></div>
+    <p class="astuce">Copiez ensuite le fichier sur une clé USB et branchez-la sur la machine Brother.
+      Faites d'abord un essai sur une chute du même tissu, avec un stabilisateur.</p>
+  </div>
+</section>
+</main>
+
+<!-- palette de fils Brother -->
+<div id="palette-fond">
+  <div id="palette">
+    <h3>Choisir un fil Brother</h3>
+    <div class="aide">Les 63 couleurs de la palette Brother enregistrée dans le fichier .PES. Sur l'écran de la machine, chaque couleur apparaît par son nom ou par le numéro du fil dans la marque choisie (Brother, Madeira, Sulky…).</div>
+    <div class="grille-fils" id="grille-fils"></div>
+    <div class="survol-nom" id="survol-nom"></div>
+    <div style="text-align:right;margin-top:8px"><button class="bouton2" id="fermer-palette">Fermer</button></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TISSUS = {  // aiguilles et stabilisateurs : recommandations du manuel NV870 SE (B-23, B-29)
+  coton:  { nom: "Coton, lin", densite: "normale", compensation: 0.15, renfort: true, aiguille: "75/11",
+            stab: "stabilisateur à déchirer sous le tissu" },
+  jean:   { nom: "Jean, toile", densite: "normale", compensation: 0.15, renfort: true, aiguille: "90/14 (tissu épais)",
+            stab: "stabilisateur à déchirer sous le tissu" },
+  jersey: { nom: "Jersey", densite: "legere", compensation: 0.3, renfort: true, aiguille: "75/11 à pointe boule",
+            stab: "stabilisateur thermocollant au dos (le jersey se déforme)" },
+  eponge: { nom: "Éponge, polaire", densite: "dense", compensation: 0.25, renfort: true, aiguille: "90/14",
+            stab: "stabilisateur dessous + film soluble dessus (sinon les points s'enfoncent dans les poils)" },
+  fin:    { nom: "Tissu fin", densite: "legere", compensation: 0.1, renfort: false, aiguille: "75/11",
+            stab: "stabilisateur soluble ; préférez le point droit ou triple" },
+};
+const memoire = JSON.parse(localStorage.getItem("atelier") || "{}");
+const etat = {
+  session: Math.random().toString(36).slice(2), id: null, svg: false, palette: [], polices: [],
+  cadre: typeof memoire.cadre === "string" ? memoire.cadre : "tg", cadres: [],
+  coupe_sauts: memoire.coupe_sauts !== false, seuil_coupe: memoire.seuil_coupe || 5, tissu: memoire.tissu || "coton", densite: "normale",
+  style_formes: "rempli", style_traits: "satin", style_texte: "triple", police: "scripts",
+  sens: memoire.sens || "lecture",
+  position_texte: "dessous", alignement: "centre", couleur_texte: 20, bordure_fil: 20, fil_traits: 5,
+  mode_texte: "trait", police_ttf: memoire.police_ttf || "", policesTtf: [], carnet: { essais: [], tissus: {} }, essais: null,
+  fils: {}, omettre: new Set(), inclure: new Set(), dernierFils: [], dernieresStats: null, vue: "apercu", requete: 0,
+};
+const fr = (n) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+const unites = { largeur: (v) => fr(v) + " cm", couleurs: (v) => v, bordure_mm: (v) => fr(v) + " mm",
+  angle: (v) => v + "°", longueur_point: (v) => fr(v) + " mm", detail_min: (v) => fr(v) + " mm²",
+  ligne_max: (v) => fr(v) + " mm", compensation: (v) => fr(v) + " mm", hauteur_texte: (v) => fr(v) + " mm",
+  epaisseur_texte: (v) => fr(v) + " mm" };
+function majValeurs() { for (const k in unites) $("v-" + k).textContent = unites[k]($(k).value); }
+
+// ---------- groupes de boutons ----------
+function groupe(id, cle, apres) {
+  const boutons = document.querySelectorAll(`#${id} button`);
+  const maj = () => boutons.forEach((b) => b.classList.toggle("actif", b.dataset.v === String(etat[cle])));
+  boutons.forEach((b) => b.onclick = () => { etat[cle] = b.dataset.v; maj(); apres && apres(); calculer(); });
+  maj(); return maj;
+}
+const majDensite = groupe("densite", "densite");
+groupe("style_formes", "style_formes", () => {
+  $("bloc-remplissage").hidden = $("bloc-bordure").hidden = etat.style_formes === "contour"; });
+const majStyleTraits = groupe("style_traits", "style_traits");
+groupe("style_texte", "style_texte", () => majVisibilite());
+groupe("position_texte", "position_texte");
+groupe("sens", "sens", () => sauver());
+groupe("mode_texte", "mode_texte", majVisibilite);
+groupe("alignement", "alignement");
+const majTissu = groupe("tissu", "tissu", appliquerTissu);
+function appliquerTissu() {
+  const t = TISSUS[etat.tissu];
+  etat.densite = t.densite; majDensite();
+  $("compensation").value = t.compensation; $("renfort").checked = t.renfort;
+  const r = (etat.carnet.tissus || {})[etat.tissu];
+  if (r && r.compensation !== undefined) $("compensation").value = r.compensation;
+  if (r && r.style_traits) { etat.style_traits = r.style_traits; majStyleTraits(); }
+  $("conseil-tissu").textContent = `Aiguille ${t.aiguille} · ${t.stab}. Tissu de moins de 3 mm d'épaisseur.` +
+    (r ? " ✔ Réglé d'après votre planche d'essais brodée." : ""); majValeurs(); sauver();
+}
+
+function dessinerCadres() {
+  const boite = $("cadre"); boite.innerHTML = "";
+  etat.cadres.forEach((c) => {
+    const b = document.createElement("button");
+    const k = 40 / 260;
+    b.innerHTML = `<svg width="44" height="44" viewBox="0 0 44 44"><rect x="${22 - c.l * k / 2}" y="${22 - c.h * k / 2}" width="${c.l * k}" height="${c.h * k}" rx="2.5" fill="#f4e6e8" stroke="#b5485d" stroke-width="1.5"/></svg>
+      <span>${c.nom}</span><small>${c.l / 10} × ${c.h / 10} cm</small><span class="badge ${c.fourni ? "" : "option"}">${c.ref ? "&gt;" + c.ref + "&lt;" : c.fourni ? "fourni" : "en option"}</span>`;
+    b.title = c.usage;
+    b.classList.toggle("actif", c.id === etat.cadre);
+    b.onclick = () => { etat.cadre = c.id; sauver(); dessinerCadres(); calculer(); };
+    boite.appendChild(b);
+  });
+}
+const cadreActuel = () => etat.cadres.find((c) => c.id === etat.cadre) || etat.cadres[0];
+function sauver() { localStorage.setItem("atelier", JSON.stringify({ cadre: etat.cadre, tissu: etat.tissu, police_ttf: etat.police_ttf, sens: etat.sens,
+  coupe_sauts: $("coupe_sauts").checked, seuil_coupe: +$("seuil_coupe").value })); }
+
+// ---------- palette Brother ----------
+let rappelPalette = null;
+function ouvrirPalette(numActuel, rappel) {
+  rappelPalette = rappel;
+  const g = $("grille-fils"); g.innerHTML = "";
+  etat.palette.forEach((f) => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="c" style="background:${f.hex}"></span>${f.nom}`;
+    b.title = `${f.nom} (${f.anglais})`;
+    b.classList.toggle("actif", f.num === numActuel);
+    b.onmouseenter = () => $("survol-nom").textContent = `${f.nom} — sur la palette Brother : « ${f.anglais} »`;
+    b.onclick = () => { fermerPalette(); rappelPalette(f); };
+    g.appendChild(b);
+  });
+  $("survol-nom").textContent = ""; $("palette-fond").style.display = "flex";
+}
+function fermerPalette() { $("palette-fond").style.display = "none"; }
+$("fermer-palette").onclick = fermerPalette;
+$("palette-fond").onclick = (e) => { if (e.target.id === "palette-fond") fermerPalette(); };
+const filParNum = (n) => etat.palette.find((f) => f.num === +n) || { num: n, nom: "", hex: "#000" };
+function majPastille(id, num) {
+  const f = filParNum(num);
+  $("pastille-" + id).style.background = f.hex;
+  $("nom-fil-" + id).textContent = `${f.nom} (${f.anglais})`;
+}
+$("pastille-texte").onclick = () => ouvrirPalette(etat.couleur_texte, (f) => {
+  etat.couleur_texte = f.num; majPastille("texte", f.num); calculer(); });
+$("pastille-traits").onclick = () => ouvrirPalette(etat.fil_traits, (f) => {
+  etat.fil_traits = f.num; majPastille("traits", f.num); calculer(); });
+$("pastille-bordure").onclick = () => ouvrirPalette(etat.bordure_fil, (f) => {
+  etat.bordure_fil = f.num; majPastille("bordure", f.num); calculer(); });
+
+// ---------- polices ----------
+function dessinerPolices() {
+  const boite = $("police"); boite.innerHTML = "";
+  etat.polices.forEach((p) => {
+    const b = document.createElement("button");
+    b.className = "police" + (p.id === etat.police ? " actif" : "");
+    b.innerHTML = `<svg viewBox="-1 -1 ${p.largeur + 2} 14" preserveAspectRatio="xMidYMid meet"><path d="${p.chemin}"/></svg><span>${p.nom}</span>`;
+    b.onclick = () => { etat.police = p.id; dessinerPolices(); calculer(); };
+    boite.appendChild(b);
+  });
+}
+
+// ---------- polices de l'ordinateur (lettres pleines) ----------
+function dessinerPolicesTtf() {
+  const q = $("cherche-police").value.trim().toLowerCase();
+  const liste = etat.policesTtf.filter((p) => !q || (p.famille + " " + p.style).toLowerCase().includes(q));
+  $("police_ttf").innerHTML = liste.slice(0, 400).map((p) =>
+    `<option value="${p.id}"${p.id === etat.police_ttf ? " selected" : ""}>${p.famille}${p.style !== "Regular" ? " — " + p.style : ""}${p.perso ? " ★" : ""}</option>`).join("");
+}
+async function chargerPolicesTtf() {
+  if (etat.policesTtf.length) return;
+  $("police_ttf").innerHTML = "<option>Recherche des polices…</option>";
+  etat.policesTtf = await fetch("/api/polices-ordinateur").then((r) => r.json());
+  if (!etat.policesTtf.some((p) => p.id === etat.police_ttf)) {
+    const d = etat.policesTtf.find((p) => /^(DejaVu Serif|Georgia|Arial)$/.test(p.famille) && /^(Book|Regular|Bold)$/.test(p.style)) || etat.policesTtf[0];
+    etat.police_ttf = d ? d.id : "";
+  }
+  dessinerPolicesTtf(); majApercuTtf(); calculer();
+}
+function majApercuTtf() { $("apercu-ttf").src = etat.police_ttf ? "/api/apercu-police/" + etat.police_ttf : ""; }
+$("cherche-police").addEventListener("input", dessinerPolicesTtf);
+$("police_ttf").addEventListener("change", () => { etat.police_ttf = $("police_ttf").value; majApercuTtf(); sauver(); calculer(); });
+$("texte-svg").onclick = () => { window.location = "/api/texte-svg/" + etat.session; };
+
+// ---------- essais sur tissu ----------
+const SERIES = { A: "Densité du remplissage", B: "Compensation (le carré noir touche le contour rouge)",
+  C: "Satin le plus fin encore joli", D: "Trait préféré", E: "Plus petit texte bien lisible", F: "Bordure satin" };
+$("preparer-essais").onclick = async () => {
+  $("chargement").style.display = "flex"; cacherErreur();
+  const rep = await fetch("/api/essais", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session: etat.session, cadre: etat.cadre, fil: etat.couleur_texte, fil_repere: etat.fil_traits }) });
+  $("chargement").style.display = "none"; etat.requete++;
+  const d = await rep.json();
+  if (!rep.ok) return montrerErreur(d.erreur);
+  etat.essais = d;
+  $("img-apercu").src = d.apercu; $("vide").style.display = "none"; etat.vue = "apercu"; afficherVue();
+  $("stats").hidden = true; $("cadre-etat").style.display = "none";
+  $("sequence").innerHTML = d.sequence.map((f, i) => `<div class="etape"><span class="n">${i + 1}</span>
+      <span class="c" style="background:${f.hex}"></span><span><b>${f.nom}</b> <small>(${f.nom_machine})</small><br>
+      <small>${i ? "repère : contour exact des carrés B" : "toutes les cases"}</small></span></div>`).join("");
+  $("bloc-sequence").hidden = false;
+  $("nom-fichier").textContent = `Planche d'essais : ${d.fichier} · ${d.stats.puntadas.toLocaleString("fr-FR")} points · ≈ ${d.stats.minutos} min`;
+  $("telecharger").disabled = false; $("fiche").disabled = false;
+  $("series").innerHTML = Object.entries(SERIES).map(([k, titre]) => {
+    const cases = d.cases.filter((c) => c.code[0] === k);
+    return `<div class="titre" style="margin-top:8px">${k} · ${titre}</div><div class="choix" data-serie="${k}">` +
+      cases.map((c) => `<button type="button" data-v="${c.code}" title="${c.explication}">${c.code}</button>`).join("") + "</div>";
+  }).join("");
+  document.querySelectorAll("#series .choix").forEach((g) => g.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    g.querySelectorAll("button").forEach((x) => x.classList.toggle("actif", x === b)); }));
+  $("retour-tissu").textContent = TISSUS[etat.tissu].nom; $("bloc-retour").hidden = false;
+};
+$("enregistrer-retour").onclick = async () => {
+  const meilleurs = {};
+  document.querySelectorAll("#series .choix").forEach((g) => { const a = g.querySelector(".actif"); if (a) meilleurs[g.dataset.serie] = a.dataset.v; });
+  etat.carnet = await fetch("/api/retours", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tissu: etat.tissu, meilleurs, notes: $("retour-notes").value, date: new Date().toISOString().slice(0, 10) }) }).then((r) => r.json());
+  majCarnet(); appliquerTissu(); calculer();
+};
+function majCarnet() {
+  const t = etat.carnet.tissus || {};
+  const lignes = Object.entries(t).map(([k, r]) => `• ${(TISSUS[k] || { nom: k }).nom} : ` + [
+    r.densite_mm && `rangs ${fr(r.densite_mm)} mm`, r.compensation !== undefined && `compensation ${fr(r.compensation)} mm`,
+    r.satin_min_mm && `satin ≥ ${fr(r.satin_min_mm)} mm`, r.texte_min_mm && `texte ≥ ${r.texte_min_mm} mm`].filter(Boolean).join(", "));
+  $("carnet").innerHTML = lignes.length ? "<b>Réglages appris de vos essais :</b><br>" + lignes.join("<br>") : "";
+}
+
+// ---------- image ----------
+$("depot").onclick = () => $("fichier").click();
+$("fichier").onchange = (e) => e.target.files[0] && envoyer(e.target.files[0]);
+["dragenter", "dragover"].forEach((t) => $("depot").addEventListener(t, (e) => { e.preventDefault(); $("depot").classList.add("survol"); }));
+["dragleave", "drop"].forEach((t) => $("depot").addEventListener(t, (e) => { e.preventDefault(); $("depot").classList.remove("survol"); }));
+$("depot").addEventListener("drop", (e) => e.dataTransfer.files[0] && envoyer(e.dataTransfer.files[0]));
+
+async function envoyer(fichier) {
+  $("miniature").src = URL.createObjectURL(fichier); $("miniature").style.display = "block";
+  const fd = new FormData(); fd.append("fichier", fichier);
+  cacherErreur();
+  const rep = await fetch("/api/televerser", { method: "POST", body: fd });
+  const d = await rep.json();
+  if (!rep.ok) return montrerErreur(d.erreur);
+  etat.id = d.id; etat.svg = d.svg;
+  $("bloc-couleurs").hidden = d.svg;
+  $("reglages-image").hidden = false; $("retirer").hidden = false;
+  reinitialiserFils(); majVisibilite(); calculer();
+}
+$("retirer").onclick = () => {
+  etat.id = null; $("miniature").style.display = "none"; $("fichier").value = "";
+  $("reglages-image").hidden = true; $("retirer").hidden = true; $("carte-fils").hidden = true;
+  reinitialiserFils(); majVisibilite(); calculer();
+};
+function reinitialiserFils() { etat.fils = {}; etat.omettre = new Set(); etat.inclure = new Set(); }
+
+$("ajuster").onclick = () => {
+  const s = etat.dernieresStats; if (!s) return;
+  const c = cadreActuel();
+  const [w, h] = s.tourne ? [s.alto_mm, s.ancho_mm] : [s.ancho_mm, s.alto_mm];
+  const f = Math.max(Math.min((c.l - 10) / w, (c.h - 10) / h), Math.min((c.l - 10) / h, (c.h - 10) / w));
+  const v = Math.max(0.5, Math.min(26, Math.floor(+$("largeur").value * f * 2) / 2));
+  $("largeur").value = v; majValeurs(); calculer();
+};
+
+// ---------- texte ----------
+$("texte").addEventListener("input", () => { majVisibilite(); calculer(600); });
+function majVisibilite() {
+  const aTexte = $("texte").value.trim().length > 0;
+  $("reglages-texte").hidden = !aTexte;
+  $("bloc-position").hidden = !etat.id;
+  $("bloc-alignement").hidden = !$("texte").value.trim().includes("\n");
+  const plein = etat.mode_texte === "plein";
+  $("bloc-police-ttf").hidden = !plein; $("bloc-police-fil").hidden = plein;
+  $("bloc-epaisseur-texte").hidden = plein || etat.style_texte !== "satin";
+  if (plein && aTexte) chargerPolicesTtf();
+}
+
+// ---------- réglages ----------
+document.querySelectorAll("input[type=range]").forEach((el) => {
+  el.addEventListener("input", majValeurs);
+  el.addEventListener("change", () => {
+    if (el.id === "couleurs" || el.id === "detail_min") reinitialiserFils();
+    calculer();
+  });
+});
+document.querySelectorAll("input[type=checkbox]").forEach((el) => el.addEventListener("change", () => {
+  if (el.id === "retirer_fond") reinitialiserFils();
+  $("sous-bordure").hidden = !$("bordure").checked;
+  $("bloc-fil-bordure").hidden = $("bordure_meme").checked;
+  $("bloc-fil-traits").hidden = !$("bicolore").checked;
+  calculer();
+}));
+
+function reglages() {
+  return {
+    session: etat.session, id: etat.id, cadre: etat.cadre,
+    coupe_sauts: $("coupe_sauts").checked, seuil_coupe: +$("seuil_coupe").value,
+    largeur_cm: +$("largeur").value, couleurs: +$("couleurs").value,
+    retirer_fond: $("retirer_fond").checked, densite: etat.densite,
+    densite_mm: etat.densite === TISSUS[etat.tissu].densite ? ((etat.carnet.tissus || {})[etat.tissu] || {}).densite_mm : null,
+    bicolore: $("bicolore").checked, fil_traits: etat.fil_traits,
+    mode_texte: etat.mode_texte, police_ttf: etat.police_ttf, sens: etat.sens,
+    style_formes: etat.style_formes, style_traits: etat.style_traits,
+    bordure: $("bordure").checked && etat.style_formes === "rempli", bordure_mm: +$("bordure_mm").value,
+    bordure_fil: $("bordure_meme").checked ? null : etat.bordure_fil,
+    angle: +$("angle").value, longueur_point: +$("longueur_point").value,
+    detail_min: +$("detail_min").value, ligne_max: +$("ligne_max").value,
+    compensation: +$("compensation").value, renfort: $("renfort").checked,
+    fils: etat.fils, omettre: [...etat.omettre], inclure: [...etat.inclure],
+    texte: $("texte").value, police: etat.police, hauteur_texte: +$("hauteur_texte").value,
+    style_texte: etat.style_texte, epaisseur_texte: +$("epaisseur_texte").value,
+    couleur_texte: etat.couleur_texte, position_texte: etat.position_texte, alignement: etat.alignement,
+  };
+}
+
+// ---------- calcul ----------
+let minuteur = null;
+function calculer(delai = 250) { clearTimeout(minuteur); minuteur = setTimeout(lancer, delai); }
+
+async function lancer() {
+  if (!etat.id && !$("texte").value.trim()) {
+    $("vide").style.display = "block"; $("img-apercu").style.display = $("img-formes").style.display = "none";
+    $("stats").hidden = true; $("cadre-etat").style.display = "none"; $("telecharger").disabled = true;
+    $("fiche").disabled = true; $("bloc-sequence").hidden = true;
+    return;
+  }
+  const num = ++etat.requete;
+  $("chargement").style.display = "flex"; cacherErreur();
+  try {
+    const rep = await fetch("/api/apercu", { method: "POST", headers: { "Content-Type": "application/json" },
+                                             body: JSON.stringify(reglages()) });
+    const d = await rep.json();
+    if (num !== etat.requete) return;  // un calcul plus récent est en route
+    if (!rep.ok) { $("telecharger").disabled = true; return montrerErreur(d.erreur); }
+    $("img-apercu").src = d.apercu; $("img-formes").src = d.formes;
+    $("vide").style.display = "none"; afficherVue();
+    etat.dernierFils = d.fils; dessinerFils();
+    const s = d.stats; etat.dernieresStats = s;
+    $("s-taille").textContent = `${fr(s.ancho_mm / 10)} × ${fr(s.alto_mm / 10)} cm`;
+    $("aide-hauteur").textContent = `Taille totale : ${fr(s.ancho_mm / 10)} × ${fr(s.alto_mm / 10)} cm`;
+    $("s-points").textContent = s.puntadas.toLocaleString("fr-FR");
+    $("s-fils").textContent = s.changements;
+    $("s-couper").textContent = s.a_couper;
+    $("s-duree").textContent = `≈ ${Math.max(1, s.minutos)} min`;
+    const ce = $("cadre-etat"), c = s.cadre, nomCadre = `${c.nom.toLowerCase()} cadre ${c.l / 10} × ${c.h / 10} cm`;
+    ce.style.display = "block";
+    if (s.rentre && s.tourne) { ce.className = "ok"; ce.textContent = `✔ Tient dans le ${nomCadre}, tournée d'un quart de tour : le haut du motif est vers la gauche du cadre. Posez le tissu en conséquence.`; }
+    else if (s.rentre) { ce.className = "ok"; ce.textContent = `✔ La broderie tient dans le ${nomCadre}.`; }
+    else {
+      ce.className = "non";
+      ce.textContent = `✖ Trop grande pour le ${nomCadre}.` +
+        (s.cadre_conseille ? ` Réduisez la taille (« Ajuster au cadre ») ou prenez le cadre ${s.cadre_conseille}.` : " Réduisez la taille.");
+    }
+    $("sequence").innerHTML = d.sequence.map((f, i) => `<div class="etape"><span class="n">${i + 1}</span>
+      <span class="c" style="background:${f.hex}"></span><span><b>${f.nom}</b> <small>(${f.nom_machine})</small><br>
+      <small>${f.points.toLocaleString("fr-FR")} points${f.sauts ? ` · ${f.sauts} saut${f.sauts > 1 ? "s" : ""}` : ""}</small></span></div>`).join("");
+    $("bloc-sequence").hidden = false;
+    $("nom-fichier").textContent = `Nom du fichier : ${d.fichier} (lettres sans accents, comme l'exige la machine)`;
+    $("stats").hidden = false; $("telecharger").disabled = false; $("fiche").disabled = false;
+    $("texte-svg").disabled = !(etat.mode_texte === "plein" && $("texte").value.trim());
+  } catch (e) {
+    montrerErreur("L'atelier ne répond pas. Vérifiez que la fenêtre de l'atelier est toujours ouverte.");
+  } finally {
+    if (num === etat.requete) $("chargement").style.display = "none";
+  }
+}
+
+function dessinerFils() {
+  const boite = $("fils"); boite.innerHTML = "";
+  etat.dernierFils.forEach((f, rang) => {
+    const i = f.indice, actif = !f.omis, b = f.brother;
+    const ligne = document.createElement("div");
+    ligne.className = "fil" + (actif ? "" : " eteint");
+    ligne.innerHTML = `<button class="pastille" style="background:${b.hex}" title="Choisir un autre fil"></button>
+      <span class="nom"><b>${b.nom}</b> <small style="display:inline">(${(filParNum(b.num)).anglais})</small><small><i style="background:${f.detecte}"></i>${f.fond ? "fond blanc : laissé au tissu (cochez pour le broder)" : "couleur de l'image"}</small></span>
+      <label class="case"><input type="checkbox" ${actif ? "checked" : ""}> broder</label>`;
+    ligne.querySelector(".pastille").onclick = () => ouvrirPalette(b.num, (nf) => { etat.fils[i] = nf.num; calculer(); });
+    ligne.querySelector("input").addEventListener("change", (e) => {
+      if (e.target.checked) { etat.omettre.delete(i); etat.inclure.add(i); }
+      else { etat.omettre.add(i); etat.inclure.delete(i); }
+      calculer(); });
+    boite.appendChild(ligne);
+  });
+  $("carte-fils").hidden = !etat.id || etat.dernierFils.length === 0;
+}
+
+// ---------- affichage ----------
+document.querySelectorAll(".onglets button[data-vue]").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".onglets button[data-vue]").forEach((x) => x.classList.remove("actif"));
+  b.classList.add("actif"); etat.vue = b.dataset.vue; afficherVue();
+});
+function afficherVue() {
+  if ($("vide").style.display !== "none") return;
+  $("img-apercu").style.display = etat.vue === "apercu" ? "block" : "none";
+  $("img-formes").style.display = etat.vue === "formes" ? "block" : "none";
+}
+function montrerErreur(t) { $("erreur").textContent = t; $("erreur").style.display = "block"; }
+function cacherErreur() { $("erreur").style.display = "none"; }
+$("telecharger").onclick = () => { window.location = "/api/telecharger/" + etat.session; };
+$("fiche").onclick = () => {
+  const t = TISSUS[etat.tissu];
+  const q = new URLSearchParams({ tissu: t.nom, aiguille: t.aiguille, stab: t.stab });
+  window.open(`/fiche/${etat.session}?${q}`, "_blank");
+};
+$("coupe_sauts").addEventListener("change", () => { $("bloc-seuil").hidden = !$("coupe_sauts").checked; sauver(); });
+$("seuil_coupe").addEventListener("change", () => { sauver(); calculer(); });
+
+// ---------- signe de vie (l'atelier s'arrête tout seul quand plus aucun onglet n'est ouvert) ----------
+async function signeDeVie() {
+  try { const d = await fetch("/api/vivant", { method: "POST" }).then((r) => r.json());
+        $("version").textContent = "· version " + d.version; }
+  catch (e) { montrerErreur("L'atelier est fermé. Pour le rouvrir : double-clic sur l'icône de L'atelier de Soizig, puis rechargez cette page."); }
+}
+signeDeVie(); setInterval(signeDeVie, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) signeDeVie(); });
+$("fermer-atelier").onclick = async () => {
+  try { await fetch("/api/fermer", { method: "POST" }); } catch (e) {}
+  document.body.innerHTML = '<div style="font:20px Georgia,serif;text-align:center;margin-top:20vh;color:#5b4a40">' +
+    "L'atelier est fermé.<br><br>Vous pouvez fermer cet onglet.<br>Pour le rouvrir : double-clic sur l'icône de L'atelier de Soizig.</div>";
+};
+
+// ---------- démarrage ----------
+document.querySelectorAll(".info").forEach((b) => { b.textContent = "?"; b.type = "button"; b.setAttribute("aria-label", b.dataset.aide); });
+(async () => {
+  const [pal, pol, mach, carnet] = await Promise.all(["/api/palette", "/api/polices", "/api/machine", "/api/retours"].map((u) => fetch(u).then((r) => r.json())));
+  etat.carnet = carnet; majCarnet();
+  etat.cadres = mach.cadres;
+  $("seuil_coupe").innerHTML = mach.seuils.map((v) => `<option value="${v}">${v} mm${v === 5 ? " (conseillé)" : ""}</option>`).join("");
+  $("seuil_coupe").value = etat.seuil_coupe; $("coupe_sauts").checked = etat.coupe_sauts;
+  $("bloc-seuil").hidden = !etat.coupe_sauts;
+  etat.palette = pal;
+  etat.polices = pol.map((p) => {
+    const xs = (p.chemin.match(/-?[\d.]+(?=,)/g) || [0]).map(Number);
+    return { ...p, largeur: Math.max(...xs) };
+  });
+  dessinerCadres(); dessinerPolices(); majTissu(); appliquerTissu();
+  majPastille("texte", etat.couleur_texte); majPastille("bordure", etat.bordure_fil); majPastille("traits", etat.fil_traits);
+  majValeurs(); majVisibilite();
+})();
+</script>
+</body>
+</html>

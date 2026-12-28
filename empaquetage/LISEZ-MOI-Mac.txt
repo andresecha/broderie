@@ -1,0 +1,35 @@
+L'ATELIER DE SOIZIG — installation sur le Mac
+=============================================
+
+Il faut un Mac avec macOS 12 (Monterey) ou plus récent. Pas besoin d'Internet.
+
+1. Installer (une seule fois)
+   - Copiez « L'atelier de Soizig » (l'icône avec le tambour à broder) dans le
+     dossier « Applications ». Le plus simple : depuis une clé USB.
+   - Vous pouvez glisser l'icône dans le Dock pour l'avoir toujours sous la main.
+
+2. La toute première ouverture
+   Le Mac protège contre les programmes qui ne viennent pas de l'App Store :
+   - faites un clic droit (ou Ctrl + clic) sur l'icône, puis « Ouvrir », et
+     confirmez « Ouvrir » ;
+   - si le Mac refuse quand même (macOS 15 et plus) : ouvrez « Réglages Système »,
+     puis « Confidentialité et sécurité ». En bas, à côté du message sur
+     « L'atelier de Soizig », cliquez sur « Ouvrir quand même ».
+   L'atelier se prépare pendant environ une minute (un message s'affiche), puis il
+   s'ouvre tout seul dans le navigateur (Safari, Chrome…).
+
+3. Ensuite
+   - Double-clic sur l'icône : l'atelier s'ouvre dans le navigateur.
+   - Pour le fermer : bouton « Fermer l'atelier » en haut à droite. Sinon, il
+     s'arrête tout seul une demi-heure après qu'on a fermé l'onglet.
+
+4. Où sont mes affaires ?
+   Dans « Documents / Atelier de Soizig » :
+   - « polices » : copiez-y des polices (.ttf ou .otf) pour les « lettres pleines » ;
+   - « essais » : le carnet des essais brodés.
+   Les fichiers .PES se téléchargent comme d'habitude, dans « Téléchargements ».
+
+5. En cas de problème
+   Le journal se trouve dans : Bibliothèque / Application Support /
+   Atelier de Soizig / journal.txt (dans le Finder : menu Aller, maintenez la
+   touche Option, puis « Bibliothèque »). Envoyez ce fichier à Andrés.

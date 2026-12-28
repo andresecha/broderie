@@ -53,9 +53,9 @@ un disco o en la nube.
    muestra una notificación. Después borra las versiones viejas.
 3. Lanza `app.py` con `python -E -s -B`, así Python ignora cualquier instalación del Mac.
    El navegador se abre solo.
-4. Los datos de la usuaria están en `~/Documents/Atelier de Soizig`: `polices/` para las
-   fuentes añadidas y `essais/` para el cuaderno de pruebas. Sobreviven a las
-   actualizaciones.
+4. Los datos de la usuaria (`polices/`, `essais/`) están en esa misma carpeta de
+   `Application Support` y sobreviven a las actualizaciones: al actualizar solo se borran
+   las carpetas `python-*` viejas.
 5. Cuándo se detiene:
    - con el botón «Fermer l'atelier»;
    - solo, 30 minutos después de que ninguna pestaña dé señales de vida. La página envía
@@ -69,8 +69,10 @@ Solo usa estas dos carpetas, verificado con una traza de todas las escrituras de
 
 | Carpeta | Contenido |
 |---|---|
-| `~/Library/Application Support/Atelier de Soizig/` | Python privado (`python-<versión>-<plataforma>`), `journal.txt`, `temporaire/` (se vacía en cada arranque) |
-| `~/Documents/Atelier de Soizig/` | `polices/`, `essais/retours.json` |
+| `~/Library/Application Support/Atelier de Soizig/` | Python privado (`python-<versión>-<plataforma>`), `polices/`, `essais/retours.json`, `journal.txt`, `temporaire/` (se vacía en cada arranque) |
+
+Nada en `~/Documents`: macOS pediría permiso (TCC) y, si se negara, la app quedaría bloqueada.
+`Application Support` no pide nada. El botón «Ajouter mes polices…» abre `polices/` en el Finder.
 
 No instala nada en el sistema: ni Python global, ni Homebrew, ni perfiles del shell, ni
 `~/.local`, ni cachés de pip. Python y pip corren en un entorno vacío (`env -i`,
@@ -80,7 +82,7 @@ No instala nada en el sistema: ni Python global, ni Homebrew, ni perfiles del sh
 instalación no se desvió. Los temporales de la app (`TMPDIR`) también van a la carpeta
 privada.
 
-**Desinstalar:** borrar la app y las dos carpetas.
+**Desinstalar:** borrar la app y esa carpeta.
 
 La app no está firmada por Apple. La primera vez hay que abrirla con clic derecho y
 «Ouvrir» (en macOS 15: Réglages Système → Confidentialité et sécurité → «Ouvrir quand
@@ -106,3 +108,14 @@ Para el entorno de desarrollo, `requirements.txt` apunta a `empaquetage/requirem
 ```bash
 .venv/bin/pip install --require-hashes -r requirements.txt
 ```
+
+## Seguridad del servidor local
+
+- Escucha solo en `127.0.0.1`. Es invisible desde la red y el cortafuegos no pregunta nada.
+- Se rechazan con 403 las peticiones cuyo `Host` no es `127.0.0.1:<puerto>` o
+  `localhost:<puerto>`. Eso bloquea el *DNS rebinding*.
+- Se rechazan las peticiones POST que no llevan `X-Atelier: 1` o que llevan una `Origin` ajena.
+  Eso bloquea las peticiones falsificadas desde otras webs.
+- Cabeceras `X-Frame-Options: DENY`, `nosniff` y `no-referrer`. Flask funciona sin modo debug.
+- Si otro programa ocupa el 8765, la app comprueba `/api/identite`. Si no es el atelier,
+  usa el siguiente puerto libre (hasta el 8784).

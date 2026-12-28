@@ -26,16 +26,19 @@ esac
 
 if [ "$(uname -s)" = Darwin ]; then
   PRIVE="${ATELIER_PRIVE:-$HOME/Library/Application Support/Atelier de Soizig}"
-  DONNEES="${ATELIER_DONNEES:-$HOME/Documents/Atelier de Soizig}"
+  # Pas dans « Documents » : macOS demanderait une autorisation (fenêtre inquiétante,
+  # et l'atelier bloqué si on refuse). Application Support ne demande rien.
+  DONNEES="${ATELIER_DONNEES:-$PRIVE}"
 else
   PRIVE="${ATELIER_PRIVE:-${XDG_DATA_HOME:-$HOME/.local/share}/atelier-soizig}"
-  DONNEES="${ATELIER_DONNEES:-$HOME/Atelier de Soizig}"
+  DONNEES="${ATELIER_DONNEES:-$PRIVE}"
 fi
 mkdir -p "$PRIVE" "$DONNEES/polices" "$DONNEES/essais"
-# Fichiers temporaires (images envoyées, calculs) : dans le dossier privé, vidé à chaque
-# lancement. Rien n'est laissé dans le /tmp de l'ordinateur.
+# Fichiers temporaires (images envoyées, calculs) : dans le dossier privé, jamais dans le
+# /tmp de l'ordinateur. C'est l'atelier qui fait le ménage en démarrant (pas le lanceur :
+# un 2e double-clic effacerait les fichiers de l'atelier déjà ouvert).
 TEMPO="$PRIVE/temporaire"
-rm -rf "$TEMPO" && mkdir -p "$TEMPO"
+mkdir -p "$TEMPO"
 JOURNAL="$PRIVE/journal.txt"
 # le journal ne grossit pas indéfiniment
 [ -f "$JOURNAL" ] && [ "$(wc -c <"$JOURNAL")" -gt 1000000 ] && mv -f "$JOURNAL" "$JOURNAL.ancien"

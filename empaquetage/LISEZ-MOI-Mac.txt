@@ -30,10 +30,11 @@ ni d'installer Python ou quoi que ce soit d'autre : tout est dans l'application.
      s'arrête tout seul une demi-heure après qu'on a fermé l'onglet.
 
 4. Où sont mes affaires ?
-   Dans « Documents / Atelier de Soizig » :
-   - « polices » : copiez-y des polices (.ttf ou .otf) pour les « lettres pleines » ;
-   - « essais » : le carnet des essais brodés.
-   Les fichiers .PES se téléchargent comme d'habitude, dans « Téléchargements ».
+   - Les fichiers .PES se téléchargent comme d'habitude, dans « Téléchargements ».
+   - Pour ajouter des polices (.ttf ou .otf) aux « lettres pleines » : dans
+     l'atelier, carte « Le texte », bouton « Ajouter mes polices… ». Le dossier
+     s'ouvre : copiez-y la police, puis fermez et rouvrez l'atelier.
+   - Le carnet des essais brodés est gardé par l'atelier lui-même.
 
 5. En cas de problème
    Le journal se trouve dans : Bibliothèque / Application Support /
@@ -42,8 +43,8 @@ ni d'installer Python ou quoi que ce soit d'autre : tout est dans l'application.
 
 6. Ce que l'atelier installe (et comment tout enlever)
    L'atelier n'installe rien d'autre sur le Mac : ni Python « du système », ni
-   Homebrew, ni rien dans le Terminal. Il n'utilise que deux dossiers à lui :
-   - Bibliothèque / Application Support / Atelier de Soizig (son Python privé,
-     environ 400 Mo, et son journal) ;
-   - Documents / Atelier de Soizig (vos polices et votre carnet d'essais).
-   Pour tout enlever : mettez à la corbeille l'application, puis ces deux dossiers.
+   Homebrew, ni rien dans le Terminal. Il ne demande aucun mot de passe ni aucune
+   autorisation. Il n'utilise qu'un seul dossier à lui :
+   Bibliothèque / Application Support / Atelier de Soizig
+   (son Python privé, environ 400 Mo, vos polices, le carnet d'essais, le journal).
+   Pour tout enlever : mettez à la corbeille l'application, puis ce dossier.

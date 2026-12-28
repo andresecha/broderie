@@ -26,6 +26,8 @@ from bordado.texte import POLICES, apercu_police
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("ATELIER_PORT", 8765))
+port_actif = [PORT]          # port réellement utilisé (un autre si 8765 est déjà pris)
+IDENTITE = "atelier-soizig"
 DOSSIER = tempfile.mkdtemp(prefix="atelier_soizig_")   # application Mac : TMPDIR = dossier privé, vidé à chaque lancement
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".bmp", ".gif"}
 
@@ -50,6 +52,53 @@ ARRET_AUTO = os.environ.get("ATELIER_ARRET_AUTO") == "1"
 DELAI_ARRET = 1800         # secondes sans signe de vie (Safari ralentit beaucoup les onglets cachés)
 dernier_signe = [time.time()]
 DENSITES = {"legere": 0.5, "normale": 0.42, "dense": 0.36}  # plus serré : risque de casse (manuel E-30)
+
+
+@app.before_request
+def gardien():
+    """Seule la page de l'atelier, sur cet ordinateur, peut parler au serveur.
+
+    - Host : uniquement 127.0.0.1 / localhost sur notre port. Bloque le « DNS rebinding »
+      (un site qui ferait passer son nom pour 127.0.0.1 afin de lire nos réponses).
+    - Requêtes qui modifient quelque chose (POST) : il faut l'en-tête X-Atelier, qu'une
+      page d'un autre site ne peut pas ajouter sans autorisation (CORS, jamais donnée),
+      et, si le navigateur l'indique, une Origin locale. Bloque les requêtes forgées.
+    """
+    p = port_actif[0]
+    hotes = {f"127.0.0.1:{p}", f"localhost:{p}"}
+    if request.host not in hotes:
+        return Response("Accès refusé.", status=403)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origine = request.headers.get("Origin")
+        if request.headers.get("X-Atelier") != "1" or (
+                origine is not None and origine not in {f"http://{h}" for h in hotes}):
+            return Response("Accès refusé.", status=403)
+
+
+@app.after_request
+def entetes_securite(rep):
+    rep.headers["X-Content-Type-Options"] = "nosniff"
+    rep.headers["X-Frame-Options"] = "DENY"            # pas d'affichage dans le cadre d'un autre site
+    rep.headers["Referrer-Policy"] = "no-referrer"
+    return rep
+
+
+@app.post("/api/ouvrir-polices")
+def ouvrir_polices():
+    """Ouvre le dossier des polices personnelles dans le Finder (ou l'explorateur)."""
+    import subprocess
+    os.makedirs(lettres.DOSSIER_PERSO, exist_ok=True)
+    commande = "/usr/bin/open" if sys.platform == "darwin" else "xdg-open"
+    try:
+        subprocess.Popen([commande, lettres.DOSSIER_PERSO])
+    except OSError:
+        pass
+    return jsonify(dossier=lettres.DOSSIER_PERSO)
+
+
+@app.get("/api/identite")
+def identite():
+    return jsonify(app=IDENTITE, version=VERSION)
 
 
 @app.get("/")
@@ -215,8 +264,24 @@ def vivant():
 @app.post("/api/fermer")
 def fermer():
     """Bouton « Fermer l'atelier » : arrête le programme proprement."""
-    threading.Timer(0.5, lambda: os._exit(0)).start()
+    threading.Timer(0.5, quitter).start()
     return jsonify(ok=True)
+
+
+def quitter():
+    """Arrêt du programme : on efface d'abord nos fichiers temporaires."""
+    import shutil
+    shutil.rmtree(DOSSIER, ignore_errors=True)
+    os._exit(0)
+
+
+def nettoyer_temporaires():
+    """Efface les dossiers temporaires laissés par d'anciennes sessions (coupure, plantage)."""
+    import glob
+    import shutil
+    for vieux in glob.glob(os.path.join(os.path.dirname(DOSSIER), "atelier_soizig_*")):
+        if os.path.abspath(vieux) != os.path.abspath(DOSSIER):
+            shutil.rmtree(vieux, ignore_errors=True)
 
 
 def _surveiller():
@@ -224,7 +289,7 @@ def _surveiller():
         time.sleep(15)
         if time.time() - dernier_signe[0] > DELAI_ARRET:
             logging.warning("plus aucune page ouverte depuis %s s : arrêt", DELAI_ARRET)
-            os._exit(0)
+            quitter()
 
 
 @app.get("/api/machine")
@@ -323,24 +388,47 @@ def port_libre(port):
         return s.connect_ex(("127.0.0.1", port)) != 0
 
 
+def est_atelier(port):
+    """Le programme qui occupe ce port est-il bien l'atelier ?"""
+    import json as _json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/identite", timeout=2) as r:
+            return _json.loads(r.read().decode()).get("app") == IDENTITE
+    except Exception:
+        return False
+
+
 def main():
     lettres.charger_en_arriere_plan()   # la liste des polices met quelques secondes
-    url = f"http://127.0.0.1:{PORT}/"
-    if not port_libre(PORT):
-        print(f"L'atelier est déjà ouvert : {url}")
-        print("(Pour voir une nouvelle version, fermez d'abord l'ancienne fenêtre de l'atelier.)")
-        if "--sans-navigateur" not in sys.argv:
-            webbrowser.open(url)
-        return
+    navigateur = "--sans-navigateur" not in sys.argv
+    # 8765, ou le premier port libre après lui si un autre programme l'occupe déjà.
+    for port in range(PORT, PORT + 20):
+        if port_libre(port):
+            break
+        if est_atelier(port):
+            url = f"http://127.0.0.1:{port}/"
+            print(f"L'atelier est déjà ouvert : {url}")
+            if navigateur:
+                webbrowser.open(url)
+            os.rmdir(DOSSIER)        # notre dossier temporaire, vide : inutile
+            return
+        logging.warning("port %s occupé par un autre programme, on essaie le suivant", port)
+    else:
+        print("Aucun port libre entre %d et %d." % (PORT, PORT + 19))
+        sys.exit(1)
+    port_actif[0] = port
+    nettoyer_temporaires()
+    url = f"http://127.0.0.1:{port}/"
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     print("L'atelier de Soizig est ouvert dans le navigateur.")
     print(f"Adresse : {url}")
     print("Pour fermer l'atelier, fermez cette fenêtre (ou Ctrl+C).")
-    if "--sans-navigateur" not in sys.argv:
+    if navigateur:
         threading.Timer(1.0, lambda: webbrowser.open(url)).start()
     if ARRET_AUTO:
         threading.Thread(target=_surveiller, daemon=True).start()
-    app.run(host="127.0.0.1", port=PORT, threaded=True)
+    app.run(host="127.0.0.1", port=port, threaded=True)
 
 
 if __name__ == "__main__":

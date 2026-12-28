@@ -345,10 +345,11 @@
         </div>
       </div>
       <div class="reglage" id="bloc-police-ttf" hidden>
-        <div class="titre">Police de l'ordinateur <button class="info" data-aide="Toutes les polices installées sur cet ordinateur qui ont les accents français. Tapez un nom pour chercher.&#10;Pour ajouter une police, copiez son fichier .ttf ou .otf dans le dossier « polices » de l'atelier, puis relancez l'atelier.&#10;Évitez les polices très fines ou très décorées : les détails de moins de 1 mm ne se brodent pas."></button></div>
+        <div class="titre">Police de l'ordinateur <button class="info" data-aide="Toutes les polices installées sur cet ordinateur qui ont les accents français. Tapez un nom pour chercher.&#10;Pour ajouter une police : bouton « Ajouter mes polices », copiez-y le fichier .ttf ou .otf, puis fermez et rouvrez l'atelier.&#10;Évitez les polices très fines ou très décorées : les détails de moins de 1 mm ne se brodent pas."></button></div>
         <input type="search" id="cherche-police" placeholder="Chercher une police…" style="width:100%;padding:8px;border:1px solid #d9c7b5;border-radius:8px;margin-bottom:8px">
         <select id="police_ttf" size="6" style="width:100%;border:1px solid #d9c7b5;border-radius:8px;padding:4px"></select>
         <div style="background:#fff;border:1px solid #eadfd3;border-radius:8px;margin-top:8px;padding:8px;text-align:center"><img id="apercu-ttf" alt="" style="height:34px;max-width:100%"></div>
+        <button class="bouton2" id="ouvrir-polices" style="margin-top:8px">Ajouter mes polices…</button>
         <button class="bouton2" id="texte-svg" style="margin-top:8px" disabled>Télécharger le texte en SVG (dessin)</button>
         <button class="info" data-aide="Le texte transformé en contours : ce n'est plus du texte mais un dessin. Vous pouvez le garder, le retoucher dans Inkscape, puis le redonner à l'atelier comme image."></button>
       </div>
@@ -473,6 +474,10 @@
 </div>
 
 <script>
+// Toutes les demandes au serveur portent l'en-tête X-Atelier : le serveur refuse celles qui
+// ne l'ont pas (une page d'un autre site ne peut pas l'ajouter).
+const fetchOrigine = window.fetch.bind(window);
+window.fetch = (url, opts = {}) => fetchOrigine(url, { ...opts, headers: { ...(opts.headers || {}), "X-Atelier": "1" } });
 const $ = (id) => document.getElementById(id);
 const TISSUS = {  // aiguilles et stabilisateurs : recommandations du manuel NV870 SE (B-23, B-29)
   coton:  { nom: "Coton, lin", densite: "normale", compensation: 0.15, renfort: true, aiguille: "75/11",
@@ -613,6 +618,7 @@ async function chargerPolicesTtf() {
 function majApercuTtf() { $("apercu-ttf").src = etat.police_ttf ? "/api/apercu-police/" + etat.police_ttf : ""; }
 $("cherche-police").addEventListener("input", dessinerPolicesTtf);
 $("police_ttf").addEventListener("change", () => { etat.police_ttf = $("police_ttf").value; majApercuTtf(); sauver(); calculer(); });
+$("ouvrir-polices").onclick = () => fetch("/api/ouvrir-polices", { method: "POST" });
 $("texte-svg").onclick = () => { window.location = "/api/texte-svg/" + etat.session; };
 
 // ---------- essais sur tissu ----------

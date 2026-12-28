@@ -26,7 +26,7 @@ from bordado.texte import POLICES, apercu_police
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("ATELIER_PORT", 8765))
-DOSSIER = tempfile.mkdtemp(prefix="atelier_soizig_")
+DOSSIER = tempfile.mkdtemp(prefix="atelier_soizig_")   # application Mac : TMPDIR = dossier privé, vidé à chaque lancement
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".svg", ".webp", ".bmp", ".gif"}
 
 app = Flask(__name__, static_folder=None)

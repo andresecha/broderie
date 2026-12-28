@@ -27,6 +27,10 @@ else
   DONNEES="${ATELIER_DONNEES:-$HOME/Atelier de Soizig}"
 fi
 mkdir -p "$PRIVE" "$DONNEES/polices" "$DONNEES/essais"
+# Fichiers temporaires (images envoyées, calculs) : dans le dossier privé, vidé à chaque
+# lancement. Rien n'est laissé dans le /tmp de l'ordinateur.
+TEMPO="$PRIVE/temporaire"
+rm -rf "$TEMPO" && mkdir -p "$TEMPO"
 JOURNAL="$PRIVE/journal.txt"
 # le journal ne grossit pas indéfiniment
 [ -f "$JOURNAL" ] && [ "$(wc -c <"$JOURNAL")" -gt 1000000 ] && mv -f "$JOURNAL" "$JOURNAL.ancien"
@@ -39,7 +43,7 @@ message() {   # $1 = texte ; $2 = "erreur" pour une fenêtre qui attend un clic
       osascript -e "display notification \"$1\" with title \"L'atelier de Soizig\"" >/dev/null 2>&1
     fi
   else
-    command -v notify-send >/dev/null 2>&1 && notify-send "L'atelier de Soizig" "$1"
+    command -v notify-send >/dev/null 2>&1 && XDG_CACHE_HOME="$TEMPO/cache" notify-send "L'atelier de Soizig" "$1"
   fi
   echo "$1"
 }
@@ -50,14 +54,28 @@ if [ "$PLAT" = inconnue ] || [ ! -d "$RES/wheels/$PLAT" ]; then
 fi
 
 RUNTIME="$PRIVE/python-$VERSION-$PLAT"
+
+# Python et pip tournent dans un environnement VIDE : aucun réglage de l'ordinateur
+# (variables PYTHON*, PIP*, pip.conf, dossier ~/.local…) ne peut les faire écrire
+# ou installer ailleurs que dans le dossier privé de l'atelier.
+propre() {
+  env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" TMPDIR="$TEMPO" \
+      XDG_CACHE_HOME="$TEMPO/cache" PIP_CONFIG_FILE=/dev/null PIP_NO_CACHE_DIR=1 \
+      PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INPUT=1 PYTHONNOUSERSITE=1 \
+      ${DISPLAY:+DISPLAY="$DISPLAY"} ${WAYLAND_DISPLAY:+WAYLAND_DISPLAY="$WAYLAND_DISPLAY"} \
+      ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} \
+      ${DBUS_SESSION_BUS_ADDRESS:+DBUS_SESSION_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"} \
+      ${ATELIER_PORT:+ATELIER_PORT="$ATELIER_PORT"} \
+      ATELIER_DONNEES="$DONNEES" ATELIER_ARRET_AUTO="${ATELIER_ARRET_AUTO:-1}" "$@"
+}
 PY="$RUNTIME/python/bin/python3"
 
 installer() {
   message "Première ouverture de cette version : préparation de l'atelier (environ une minute)…"
   rm -rf "$RUNTIME.tmp" && mkdir -p "$RUNTIME.tmp" || return 1
   tar -xzf "$RES"/python/"$PLAT"/cpython-*.tar.gz -C "$RUNTIME.tmp" || return 1
-  "$RUNTIME.tmp/python/bin/python3" -E -s -X utf8 -m pip install --no-index --no-cache-dir \
-      --disable-pip-version-check --require-hashes --only-binary=:all: \
+  propre "$RUNTIME.tmp/python/bin/python3" -I -X utf8 -m pip install --no-index --no-cache-dir \
+      --disable-pip-version-check --require-hashes --only-binary=:all: --no-warn-script-location \
       --find-links "$RES/wheels/$PLAT" -r "$RES/atelier/requirements.lock" || return 1
   [ "$(uname -s)" = Darwin ] && xattr -dr com.apple.quarantine "$RUNTIME.tmp" 2>/dev/null
   # Les anciennes versions ne servent plus.
@@ -76,8 +94,8 @@ installer() {
     fi
   fi
   cd "$RES/atelier" || exit 1
-  export ATELIER_DONNEES="$DONNEES" ATELIER_ARRET_AUTO="${ATELIER_ARRET_AUTO:-1}"
   # ${1+"$@"} : le bash 3.2 du Mac refuse "$@" vide avec « set -u ».
   # -X utf8 : lancé depuis le Finder il n'y a pas de LANG ; on force l'UTF-8 (accents).
-  exec "$PY" -E -s -B -X utf8 app.py ${1+"$@"}
+  propre "$PY" -E -s -B -X utf8 app.py ${1+"$@"}
+  exit $?
 } >>"$JOURNAL" 2>&1

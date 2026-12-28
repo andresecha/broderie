@@ -62,6 +62,26 @@ un disco o en la nube.
      un latido cada 20 s.
 6. Registro: `~/Library/Application Support/Atelier de Soizig/journal.txt`.
 
+### Qué escribe en el Mac (y nada más)
+
+Solo usa estas dos carpetas, verificado con una traza de todas las escrituras de archivos
+(`strace`) durante una instalación y una sesión completas:
+
+| Carpeta | Contenido |
+|---|---|
+| `~/Library/Application Support/Atelier de Soizig/` | Python privado (`python-<versión>-<plataforma>`), `journal.txt`, `temporaire/` (se vacía en cada arranque) |
+| `~/Documents/Atelier de Soizig/` | `polices/`, `essais/retours.json` |
+
+No instala nada en el sistema: ni Python global, ni Homebrew, ni perfiles del shell, ni
+`~/.local`, ni cachés de pip. Python y pip corren en un entorno vacío (`env -i`,
+`python -I`, `PIP_CONFIG_FILE=/dev/null`). Así, ni las variables `PYTHON*`/`PIP*` ni un
+`pip.conf` del Mac pueden desviar la instalación. Se probó a propósito con `PIP_USER=1`,
+`PIP_TARGET`, `PYTHONPATH`, `PYTHONUSERBASE` y un `pip.conf` con `user = true`, y la
+instalación no se desvió. Los temporales de la app (`TMPDIR`) también van a la carpeta
+privada.
+
+**Desinstalar:** borrar la app y las dos carpetas.
+
 La app no está firmada por Apple. La primera vez hay que abrirla con clic derecho y
 «Ouvrir» (en macOS 15: Réglages Système → Confidentialité et sécurité → «Ouvrir quand
 même»). Si se copia **por memoria USB**, el Mac no la marca como descargada y se abre

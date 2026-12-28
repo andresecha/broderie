@@ -840,11 +840,12 @@ $("seuil_coupe").addEventListener("change", () => { sauver(); calculer(); });
 async function signeDeVie() {
   try { const d = await fetch("/api/vivant", { method: "POST" }).then((r) => r.json());
         $("version").textContent = "· version " + d.version; }
-  catch (e) { montrerErreur("L'atelier est fermé. Pour le rouvrir : double-clic sur l'icône de L'atelier de Soizig, puis rechargez cette page."); }
+  catch (e) { if ($("erreur")) montrerErreur("L'atelier est fermé. Pour le rouvrir : double-clic sur l'icône de L'atelier de Soizig, puis rechargez cette page."); }
 }
-signeDeVie(); setInterval(signeDeVie, 20000);
+signeDeVie(); const minuterieVie = setInterval(signeDeVie, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) signeDeVie(); });
 $("fermer-atelier").onclick = async () => {
+  clearInterval(minuterieVie);
   try { await fetch("/api/fermer", { method: "POST" }); } catch (e) {}
   document.body.innerHTML = '<div style="font:20px Georgia,serif;text-align:center;margin-top:20vh;color:#5b4a40">' +
     "L'atelier est fermé.<br><br>Vous pouvez fermer cet onglet.<br>Pour le rouvrir : double-clic sur l'icône de L'atelier de Soizig.</div>";

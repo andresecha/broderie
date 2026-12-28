@@ -33,3 +33,11 @@ Il faut un Mac avec macOS 12 (Monterey) ou plus récent. Pas besoin d'Internet.
    Le journal se trouve dans : Bibliothèque / Application Support /
    Atelier de Soizig / journal.txt (dans le Finder : menu Aller, maintenez la
    touche Option, puis « Bibliothèque »). Envoyez ce fichier à Andrés.
+
+6. Ce que l'atelier installe (et comment tout enlever)
+   L'atelier n'installe rien d'autre sur le Mac : ni Python « du système », ni
+   Homebrew, ni rien dans le Terminal. Il n'utilise que deux dossiers à lui :
+   - Bibliothèque / Application Support / Atelier de Soizig (son Python privé,
+     environ 400 Mo, et son journal) ;
+   - Documents / Atelier de Soizig (vos polices et votre carnet d'essais).
+   Pour tout enlever : mettez à la corbeille l'application, puis ces deux dossiers.

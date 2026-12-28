@@ -97,28 +97,82 @@ def copier_programme(dest):
 
 
 def icone_png(taille):
-    """L'icône : un tambour à broder avec une aiguille et son fil."""
-    from PIL import Image, ImageDraw
-    k = taille / 1024
-    im = Image.new("RGBA", (taille, taille), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([40 * k, 40 * k, 984 * k, 984 * k], radius=220 * k, fill=(246, 236, 228, 255))
-    d.ellipse([150 * k, 150 * k, 874 * k, 874 * k], fill=(241, 223, 226, 255), outline=(143, 52, 70, 255), width=int(46 * k))
-    d.ellipse([205 * k, 205 * k, 819 * k, 819 * k], outline=(201, 160, 120, 255), width=int(18 * k))
-    # fil pointillé
+    """Icône style macOS : carré arrondi framboise, tambour à broder en bois avec sa vis,
+    toile crème brodée d'un cœur au point de croix et d'un « S », aiguille et fil.
+    Dessinée à 4× puis réduite, pour des bords lisses."""
     import math
-    for i in range(14):
-        t0, t1 = i / 14, (i + 0.55) / 14
-        pts = []
-        for t in (t0 + (t1 - t0) * j / 6 for j in range(7)):
-            x = 360 + 300 * t
-            y = 650 - 260 * t + 90 * math.sin(t * 2 * math.pi)
-            pts.append((x * k, y * k))
-        d.line(pts, fill=(181, 72, 93, 255), width=int(22 * k))
-    # aiguille
-    d.line([(300 * k, 760 * k), (720 * k, 300 * k)], fill=(90, 70, 64, 255), width=int(34 * k))
-    d.ellipse([690 * k, 262 * k, 760 * k, 330 * k], outline=(90, 70, 64, 255), width=int(16 * k))
-    return im
+    from PIL import Image, ImageDraw, ImageFilter
+    N = 4096
+    k = N / 1024
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    P = lambda *v: [x * k for x in v]
+    # fond : carré arrondi (gabarit des icônes Mac : 824 px dans 1024, coins ~185)
+    # dégradé vertical framboise (clair en haut, foncé en bas)
+    for y in range(100, 925, 4):
+        t = (y - 100) / 824
+        c = (int(182 - 50 * t), int(64 - 28 * t), int(94 - 30 * t), 255)
+        d.rectangle(P(100, y, 924, y + 4), fill=c)
+    d.rounded_rectangle(P(100, 100, 924, 924), radius=185 * k, outline=(120, 30, 55, 255), width=int(6 * k))
+    # ombre du tambour
+    ombre = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    ImageDraw.Draw(ombre).ellipse(P(212, 250, 832, 870), fill=(60, 10, 25, 150))
+    im.alpha_composite(ombre.filter(ImageFilter.GaussianBlur(28 * k)))
+    d = ImageDraw.Draw(im)
+    # vis de serrage du tambour (en haut)
+    d.rounded_rectangle(P(462, 150, 562, 250), radius=18 * k, fill=(196, 150, 96, 255), outline=(120, 82, 45, 255), width=int(8 * k))
+    d.rounded_rectangle(P(487, 120, 537, 170), radius=10 * k, fill=(170, 170, 178, 255), outline=(95, 95, 105, 255), width=int(6 * k))
+    # anneau de bois + toile
+    d.ellipse(P(200, 220, 824, 844), fill=(214, 168, 112, 255), outline=(130, 88, 48, 255), width=int(10 * k))
+    d.ellipse(P(236, 256, 788, 808), fill=(196, 150, 96, 255))
+    d.ellipse(P(252, 272, 772, 792), fill=(250, 244, 232, 255), outline=(170, 126, 80, 255), width=int(6 * k))
+    # trame de la toile, seulement à l'intérieur du tambour
+    trame = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    dt = ImageDraw.Draw(trame)
+    for x in range(272, 772, 26):
+        dt.line(P(x, 270, x, 794), fill=(232, 220, 200, 255), width=int(2 * k))
+    for y in range(292, 792, 26):
+        dt.line(P(250, y, 774, y), fill=(232, 220, 200, 255), width=int(2 * k))
+    toile = Image.new("L", (N, N), 0)
+    ImageDraw.Draw(toile).ellipse(P(260, 280, 764, 784), fill=255)
+    im.paste(trame, (0, 0), Image.composite(trame.getchannel("A"), Image.new("L", (N, N), 0), toile))
+    d = ImageDraw.Draw(im)
+    # cœur au point de croix
+    rouge = (200, 40, 70, 255)
+    cases = []
+    for gy in range(-7, 7):
+        for gx in range(-8, 9):
+            x, y = gx / 6.5, -gy / 6.5
+            if (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0:
+                cases.append((gx, gy))
+    pas, cx, cy = 22, 512, 520
+    for gx, gy in cases:
+        x0, y0 = cx + gx * pas - pas / 2 + 3, cy + gy * pas - pas / 2 + 3
+        x1, y1 = x0 + pas - 6, y0 + pas - 6
+        d.line(P(x0, y0, x1, y1), fill=rouge, width=int(7 * k))
+        d.line(P(x0, y1, x1, y0), fill=rouge, width=int(7 * k))
+    # initiale S brodée au point satin, en crème, au milieu du cœur
+    from PIL import ImageFont
+    try:
+        police = ImageFont.truetype("DejaVuSerif-Bold.ttf", int(190 * k))
+    except OSError:
+        police = ImageFont.load_default()
+    d.text((cx * k, (cy - 6) * k), "S", font=police, fill=(255, 246, 232, 255), anchor="mm",
+           stroke_width=int(10 * k), stroke_fill=(150, 30, 55, 255))
+    # fil : du cœur jusqu'au chas de l'aiguille, en pointillés
+    pts = [(cx + 150 + 160 * t, cy + 150 - 70 * t - 140 * math.sin(t * math.pi) ) for t in [i / 40 for i in range(41)]]
+    for i in range(0, 40, 2):
+        d.line(P(*pts[i], *pts[i + 1]), fill=(200, 40, 70, 255), width=int(10 * k))
+    # aiguille (en bas à droite, hors du centre)
+    d.line(P(610, 830, 860, 580), fill=(70, 70, 80, 255), width=int(26 * k))
+    d.line(P(616, 818, 852, 582), fill=(215, 215, 225, 255), width=int(10 * k))
+    d.ellipse(P(838, 548, 892, 602), outline=(70, 70, 80, 255), width=int(12 * k))
+    # on ne garde le dessin qu'à l'intérieur du carré arrondi
+    masque = Image.new("L", (N, N), 0)
+    ImageDraw.Draw(masque).rounded_rectangle(P(100, 100, 924, 924), radius=185 * k, fill=255)
+    fond = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    fond.paste(im, (0, 0), masque)
+    return fond.resize((taille, taille), Image.LANCZOS)
 
 
 def icns(chemin):
@@ -159,7 +213,7 @@ def executable(chemin):
     os.chmod(chemin, os.stat(chemin).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-def zipper(dossier, sortie):
+def zipper(dossier, sortie, prefixe=""):
     """Zip qui garde les droits d'exécution (le lanceur doit rester exécutable sur Mac)."""
     base = os.path.dirname(dossier)
     with zipfile.ZipFile(sortie, "w", zipfile.ZIP_DEFLATED) as z:
@@ -167,7 +221,7 @@ def zipper(dossier, sortie):
             dirs.sort()
             for nom in sorted(dirs) + sorted(fichiers):
                 chemin = os.path.join(racine, nom)
-                arc = os.path.relpath(chemin, base)
+                arc = prefixe + os.path.relpath(chemin, base)
                 mode = os.stat(chemin).st_mode
                 zi = zipfile.ZipInfo(arc + ("/" if os.path.isdir(chemin) else ""), date_time=(2026, 12, 28, 0, 0, 0))
                 zi.external_attr = (mode & 0xFFFF) << 16
@@ -206,9 +260,11 @@ def main():
         shutil.copytree(dossier, os.path.join(res, "wheels", plat))
         print(f"  {plat} : Python + {len(fichiers)} bibliothèques")
     zip_mac = os.path.join(DIST, f"Atelier-de-Soizig-{version}-mac.zip")
-    zipper(app, zip_mac)
+    # Une fois décompressé (double-clic, ou automatiquement par Safari) : un dossier
+    # « L'atelier de Soizig » avec l'application (icône du tambour) et le mode d'emploi.
+    zipper(app, zip_mac, "L'atelier de Soizig/")
     with zipfile.ZipFile(zip_mac, "a", zipfile.ZIP_DEFLATED) as z:
-        z.write(os.path.join(EMP, "LISEZ-MOI-Mac.txt"), "LISEZ-MOI-Mac.txt")
+        z.write(os.path.join(EMP, "LISEZ-MOI-Mac.txt"), "L'atelier de Soizig/LISEZ-MOI-Mac.txt")
     print(f"  → {zip_mac} ({os.path.getsize(zip_mac) // 2**20} Mo)")
 
     # --- Linux : même contenu, pour essayer ici avant d'envoyer sur le Mac

@@ -1,6 +1,11 @@
 #!/bin/bash
 # L'atelier de Soizig : lanceur (Mac : dans l'application, Linux : pour les essais).
 #
+# Le Mac n'a besoin d'AUCUN Python, ni d'Xcode, ni d'Internet : le lanceur n'utilise que
+# des commandes présentes sur tout macOS (bash, tar, uname, mkdir, mv, rm, cat, date,
+# env, wc, osascript). Surtout jamais /usr/bin/python3 : sur un Mac sans outils de
+# développement, il ouvrirait la fenêtre « installer les outils de ligne de commande ».
+#
 # Tout ce qu'il faut est DANS le paquet : Python, les bibliothèques en versions exactes
 # (vérifiées par leur empreinte SHA-256) et le programme. Rien n'est téléchargé, rien
 # ne dépend d'une version « la plus récente ». À la première ouverture (et après chaque
@@ -77,7 +82,6 @@ installer() {
   propre "$RUNTIME.tmp/python/bin/python3" -I -X utf8 -m pip install --no-index --no-cache-dir \
       --disable-pip-version-check --require-hashes --only-binary=:all: --no-warn-script-location \
       --find-links "$RES/wheels/$PLAT" -r "$RES/atelier/requirements.lock" || return 1
-  [ "$(uname -s)" = Darwin ] && xattr -dr com.apple.quarantine "$RUNTIME.tmp" 2>/dev/null
   # Les anciennes versions ne servent plus.
   for vieux in "$PRIVE"/python-*; do
     [ "$vieux" != "$RUNTIME.tmp" ] && rm -rf "$vieux"

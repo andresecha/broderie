@@ -1,12 +1,18 @@
 L'ATELIER DE SOIZIG — installation sur le Mac
 =============================================
 
-Il faut un Mac avec macOS 12 (Monterey) ou plus récent. Pas besoin d'Internet.
+Il faut un Mac avec macOS 12 (Monterey) ou plus récent. Pas besoin d'Internet,
+ni d'installer Python ou quoi que ce soit d'autre : tout est dans l'application.
 
 1. Installer (une seule fois)
-   - Copiez « L'atelier de Soizig » (l'icône avec le tambour à broder) dans le
-     dossier « Applications ». Le plus simple : depuis une clé USB.
-   - Vous pouvez glisser l'icône dans le Dock pour l'avoir toujours sous la main.
+   - Après le téléchargement, ouvrez le dossier « Téléchargements ». Safari
+     décompresse le fichier tout seul ; sinon, double-cliquez sur le fichier
+     « Atelier-de-Soizig-….zip ».
+   - Un dossier « L'atelier de Soizig » apparaît. Dedans, l'application : c'est
+     l'icône framboise avec un tambour à broder et un cœur brodé « S ».
+   - Glissez cette icône dans le dossier « Applications » (dans la barre de gauche
+     du Finder). Vous pouvez ensuite la glisser dans le Dock pour l'avoir toujours
+     sous la main.
 
 2. La toute première ouverture
    Le Mac protège contre les programmes qui ne viennent pas de l'App Store :
